@@ -1,35 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
-import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
 import { toPng } from 'html-to-image';
-
-// Safely loading specific Firebase configuration
-let fbConfig;
-try {
-    fbConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
-        apiKey: "AIzaSyDL9UoEEP3S-iX4hqTOwxwsWy2zVunxBjY",
-        authDomain: "ank-and-amy.firebaseapp.com",
-        projectId: "ank-and-amy",
-        storageBucket: "ank-and-amy.firebasestorage.app",
-        messagingSenderId: "4040638043",
-        appId: "1:4040638043:web:6a21055be91528a538497e"
-    };
-} catch (e) {
-    fbConfig = {
-        apiKey: "AIzaSyDL9UoEEP3S-iX4hqTOwxwsWy2zVunxBjY",
-        authDomain: "ank-and-amy.firebaseapp.com",
-        projectId: "ank-and-amy",
-        storageBucket: "ank-and-amy.firebasestorage.app",
-        messagingSenderId: "4040638043",
-        appId: "1:4040638043:web:6a21055be91528a538497e"
-    };
-}
-
-const app = initializeApp(fbConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'ank-and-amy-app';
+import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS } from './shared';
 
 const Icon = ({ name, size = 16, className = "", style = {} }) => {
     const icons = {
@@ -73,14 +46,10 @@ const Icon = ({ name, size = 16, className = "", style = {} }) => {
     );
 };
 
-const START_DATE = '2026-08-03T22:00:00';
-
 // First-run default only. After that, change the passcode any time by editing
 // the "passcode" field on the artifacts/{appId}/public/data/config/access
 // document in the Firebase console — no redeploy needed.
 const DEFAULT_PASSCODE = 'CHANGE-ME';
-const ACTIVITY_STORAGE_KEY = 'mb_last_active';
-const INACTIVITY_LIMIT_MS = 2 * 60 * 1000; // re-lock after this long idle (currently 2 min)
 
 const CATEGORIES = [
     { id: 'dining', label: 'DINING', sub: 'Tasting the world, one table at a time.', iconName: 'dining' },
