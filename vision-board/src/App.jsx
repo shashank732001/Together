@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
 import { toPng } from 'html-to-image';
+import SantaDelivery from './SantaDelivery';
 import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS } from './shared';
 
 const Icon = ({ name, size = 16, className = "", style = {} }) => {
@@ -1364,6 +1365,8 @@ export default function MemoryBook() {
                     </div>
                 </div>
             </nav>
+
+            <SantaDelivery />
 
             <main className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-14 lg:space-y-24">
 
