@@ -1,3 +1,29 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Non-colour theme tokens. Colour tokens (--c-*) are generated in tailwind.config.js. */
+:root, .theme-dark {
+  color-scheme: dark;
+  --glass-hl: rgba(255, 255, 255, 0.07);   /* top edge "light reflection" on glass cards */
+  --sky-1: #02040a; --sky-2: #060c17; --sky-3: #0b172a;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --glass-hl: rgba(255, 255, 255, 0.9);
+  --sky-1: #8ccaf2; --sky-2: #c4e5fa; --sky-3: #fbf1dc;   /* day sky: blue overhead, warm haze at the horizon */
+}
+html[data-theme="light"] .theme-dark { color-scheme: dark; --glass-hl: rgba(255, 255, 255, 0.07); }
+
+body { background: rgb(var(--c-neutral-950)); }
+
+.glass-hl { box-shadow: inset 0 1px 0 var(--glass-hl); }
+html[data-theme="light"] .glass-hl { box-shadow: inset 0 1px 0 var(--glass-hl), 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(30, 41, 79, 0.18); }
+
+/* Apple-style frosted glass in daylight: translucent white, heavy blur, boosted saturation, hairline edge. */
+html[data-theme="light"] .glass, html[data-theme="light"] nav {
+  background-color: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgb(255 255 255 / 0.65);
+}

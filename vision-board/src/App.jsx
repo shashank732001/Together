@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
 import { toPng } from 'html-to-image';
 import SantaDelivery from './SantaDelivery';
-import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS } from './shared';
+import DayScene from './DayScene';
+import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS, isSantaFlying } from './shared';
 
 const Icon = ({ name, size = 16, className = "", style = {} }) => {
     const icons = {
@@ -133,7 +134,7 @@ const SpotlightCard = ({ children, className = "", spotlightColor = "rgba(255,25
             onMouseMove={handleMouseMove}
             onMouseEnter={() => setOpacity(1)}
             onMouseLeave={() => setOpacity(0)}
-            className={`relative overflow-hidden ${className}`}
+            className={`glass relative overflow-hidden ${className}`}
         >
             <div
                 className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-500 ease-in-out"
@@ -142,6 +143,7 @@ const SpotlightCard = ({ children, className = "", spotlightColor = "rgba(255,25
                     background: `radial-gradient(500px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 40%)`,
                 }}
             />
+            <div className="glass-hl pointer-events-none absolute inset-0 rounded-[inherit]" />
             {children}
         </div>
     );
@@ -180,10 +182,10 @@ const TimeTogether = ({ startDate }) => {
     if (!isStarted) return null;
 
     return (
-        <SpotlightCard spotlightColor="rgba(204, 255, 0, 0.15)" className="inline-flex items-center rounded-full border border-[#ccff00]/10 bg-neutral-950/60 shadow-2xl backdrop-blur-xl mb-8 md:mb-10 w-fit max-w-full p-1">
-            <div className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-2 bg-[#ccff00]/10 rounded-full shrink-0">
-                <Icon name="sparkles" size={14} className="text-[#ccff00] shrink-0" />
-                <span className="text-[9px] sm:text-[11px] font-bold tracking-[0.1em] sm:tracking-[0.2em] text-[#ccff00] uppercase whitespace-nowrap">TOGETHER FOR</span>
+        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.15)" className="inline-flex items-center rounded-full border border-accent/10 bg-neutral-950/60 shadow-2xl backdrop-blur-xl mb-8 md:mb-10 w-fit max-w-full p-1">
+            <div className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-2 bg-accent/10 rounded-full shrink-0">
+                <Icon name="sparkles" size={14} className="text-accent shrink-0" />
+                <span className="text-[9px] sm:text-[11px] font-bold tracking-[0.1em] sm:tracking-[0.2em] text-accent uppercase whitespace-nowrap">TOGETHER FOR</span>
             </div>
             <div className="flex items-center px-2.5 sm:px-5 text-neutral-300 font-serif tracking-tight tabular-nums">
                 <span className="font-bold text-white text-base sm:text-lg">{time.days}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">d</span>
@@ -192,7 +194,7 @@ const TimeTogether = ({ startDate }) => {
                 <DotSeparator />
                 <span className="font-bold text-white text-base sm:text-lg">{time.minutes}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">m</span>
                 <DotSeparator />
-                <span className="font-bold text-[#ccff00] text-base sm:text-lg drop-shadow-[0_0_8px_rgba(204,255,0,0.5)]">{time.seconds}</span><span className="text-[#ccff00]/50 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">s</span>
+                <span className="font-bold text-accent text-base sm:text-lg drop-shadow-[0_0_8px_rgb(var(--c-accent)/0.5)]">{time.seconds}</span><span className="text-accent/50 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">s</span>
             </div>
         </SpotlightCard>
     );
@@ -287,7 +289,7 @@ const StarRating = ({ value = 0, onChange, size = 12, emptyClassName = 'text-neu
                         onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHover(star); }}
                         onPointerLeave={() => setHover(0)}
                         onClick={() => { setHover(0); onChange(value === star ? 0 : star); }}
-                        className={`p-1.5 sm:p-0.5 transition-transform can-hover:hover:scale-110 ${isFilled ? 'text-[#ccff00] drop-shadow-[0_0_4px_rgba(204,255,0,0.4)]' : emptyClassName}`}
+                        className={`p-1.5 sm:p-0.5 transition-transform can-hover:hover:scale-110 ${isFilled ? 'text-accent drop-shadow-[0_0_4px_rgb(var(--c-accent)/0.4)]' : emptyClassName}`}
                     >
                         <Icon name={isFilled ? 'starFilled' : 'star'} size={size} className="max-sm:w-[18px] max-sm:h-[18px]" />
                     </button>
@@ -318,6 +320,25 @@ const Button = ({ className, variant = "default", size = "default", ...props }) 
     };
     const sizes = { default: "h-10 px-4 py-2", sm: "h-8 px-3 text-xs", icon: "h-8 w-8" };
     return <button className={`${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
+};
+
+const THEME_KEY = 'mb_theme';
+
+// Light/dark switch. index.html applies the saved (or system) theme before first paint.
+const ThemeToggle = ({ className = '' }) => {
+    const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light');
+    const toggle = () => {
+        const next = !light;
+        setLight(next);
+        if (next) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+        try { localStorage.setItem(THEME_KEY, next ? 'light' : 'dark'); } catch { /* ignore storage errors */ }
+    };
+    const label = light ? 'Switch to dark theme' : 'Switch to light theme';
+    return (
+        <Button variant="outline" size="icon" onClick={toggle} aria-label={label} title={label} className={`shrink-0 text-neutral-400 hover:text-white border-white/10 rounded-full ${className}`}>
+            <Icon name={light ? 'moon' : 'sun'} size={14} />
+        </Button>
+    );
 };
 
 const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, onDelete, onEdit, themeColor, glowColor, inputPlaceholder, className = "" }) => {
@@ -410,7 +431,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
                         <Icon name={category.iconName} size={14} className="text-purple-400" />
                         <span className="text-[10px] tracking-widest font-bold text-neutral-300 uppercase">{category.label}</span>
                     </div>
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#ccff00] shadow-[0_0_10px_rgba(204,255,0,0.8)] animate-pulse" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_rgb(var(--c-accent)/0.8)] animate-pulse" />
                 </div>
 
                 {isEditingExisting ? (
@@ -427,7 +448,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
                             <Button variant="ghost" size="icon" aria-label={`Delete from ${category.label.toLowerCase()}`} className="h-8 w-8 sm:h-7 sm:w-7 text-neutral-400 hover:text-red-400 hover:bg-red-400/10 bg-neutral-900/80 backdrop-blur-md" onClick={() => onDelete(category.id)}>
                                 <Icon name="trash" size={14} />
                             </Button>
-                            <Button variant="outline" size="icon" aria-label="Mark as done" className="h-8 w-8 sm:h-7 sm:w-7 border-[#ccff00]/30 text-[#ccff00] hover:bg-[#ccff00] hover:text-neutral-950 bg-neutral-900/80 backdrop-blur-md" onClick={() => onComplete(category.id, item)}>
+                            <Button variant="outline" size="icon" aria-label="Mark as done" className="h-8 w-8 sm:h-7 sm:w-7 border-accent/30 text-accent hover:bg-accent hover:text-neutral-950 bg-neutral-900/80 backdrop-blur-md" onClick={() => onComplete(category.id, item)}>
                                 <Icon name="check" size={14} />
                             </Button>
                         </div>
@@ -485,7 +506,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
     return (
         <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
             <div className="flex items-center gap-3 relative">
-                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className={`flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-white' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent hover:border-indigo-400 hover:text-indigo-400/50'}`}>
+                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className={`flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent hover:border-indigo-400 hover:text-indigo-400/50'}`}>
                     <Icon name="check" size={12} className="currentColor" />
                 </button>
                 {toggleConfirm && movie.watched && (
@@ -658,7 +679,7 @@ const CosmicBackground = () => {
     const meteors = useMemo(() => Array.from({ length: METEOR_COUNT }, randomMeteor), []);
 
     return (
-        <div className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#02040a] via-[#060c17] to-[#0b172a] overflow-hidden">
+        <div className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[color:var(--sky-1)] via-[color:var(--sky-2)] to-[color:var(--sky-3)] overflow-hidden">
             {/* Deep space aurora drift */}
             <div className="absolute -inset-[100%] bg-aurora opacity-50 mix-blend-screen" />
 
@@ -685,6 +706,8 @@ const CosmicBackground = () => {
                     />
                 ))}
             </div>
+
+            <DayScene />
         </div>
     );
 };
@@ -692,10 +715,10 @@ const CosmicBackground = () => {
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
 const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
     <div className="min-h-screen w-full flex items-center justify-center relative z-10 px-6">
-        <SpotlightCard spotlightColor="rgba(204, 255, 0, 0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
+        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
             <div className="relative z-10 flex flex-col items-center text-center">
                 <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
-                    <Icon name={icon} size={22} className="text-[#ccff00]" />
+                    <Icon name={icon} size={22} className="text-accent" />
                 </div>
                 <h1 className="text-2xl font-serif text-white tracking-tight mb-2">{title}</h1>
                 <p className="text-xs text-neutral-500 mb-8 leading-relaxed">{subtitle}</p>
@@ -1180,6 +1203,10 @@ export default function MemoryBook() {
     }, {});
 
     // Whichever screen stands between the visitor and the board, or null once they're through.
+    // Christmas (Dec 24 – Jan 6, or ?preview) is a snowy night: dark only. Her saved choice is kept for after.
+    const christmas = isSantaFlying();
+    useLayoutEffect(() => { if (christmas) delete document.documentElement.dataset.theme; }, [christmas]);
+
     const gate = !authReady ? <div className="min-h-screen" />
         : !user ? <SignInScreen />
         : accessDenied ? <AccessDenied email={user.email} onSignOut={handleSignOut} />
@@ -1195,8 +1222,8 @@ export default function MemoryBook() {
         .font-sans { font-family: 'Outfit', sans-serif !important; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #262626; border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #404040; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgb(var(--c-neutral-800)); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-neutral-700)); }
 
         /* iOS Safari auto-zooms the whole page when a focused input's font-size is under 16px.
            Force 16px on mobile only so tapping any field doesn't leave the page zoomed in. */
@@ -1333,6 +1360,10 @@ export default function MemoryBook() {
           box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.4);
         }
 
+        /* Light theme = daytime: the night layers step aside for the day scene. */
+        .day-scene { display: none; }
+        html[data-theme="light"] .day-scene { display: block; }
+        html[data-theme="light"] .bg-aurora, html[data-theme="light"] .bg-star-layer, html[data-theme="light"] .meteor-shower { display: none; }
       `}</style>
 
             {/* Dynamic Cosmic Background */}
@@ -1341,10 +1372,11 @@ export default function MemoryBook() {
             {/* Hidden template captured to an image when printing a memory */}
             <PrintCard item={printItem} cardRef={printCardRef} />
 
+            {gate && !christmas && <ThemeToggle className="fixed top-4 right-4 z-50 bg-neutral-950/60 backdrop-blur-xl" />}
             {gate || (
             <>
             {/* Top Navigation */}
-            <nav className="border-b border-white/5 bg-[#02040a]/40 backdrop-blur-2xl sticky top-0 z-40">
+            <nav className="border-b border-white/5 bg-space/50 backdrop-blur-2xl sticky top-0 z-40">
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-neutral-800 to-neutral-900 border border-white/10 flex items-center justify-center shadow-inner">
@@ -1359,6 +1391,7 @@ export default function MemoryBook() {
                             <span className="max-[379px]:sr-only">Dream Vault</span>
                             {ideaVault.length > 0 && <span className="bg-white/10 text-white px-1.5 py-0.5 rounded text-[10px] leading-none ml-1">{ideaVault.length}</span>}
                         </Button>
+                        {!christmas && <ThemeToggle />}
                         <Button variant="outline" size="icon" onClick={handleSignOut} className="shrink-0 text-neutral-400 border-white/10 rounded-full" title={`Sign out${user?.email ? ` (${user.email})` : ''}`} aria-label="Sign out">
                             <Icon name="logOut" size={14} />
                         </Button>
@@ -1387,7 +1420,7 @@ export default function MemoryBook() {
                     <PersonalBoard
                         className="order-2 lg:order-1"
                         title="Ank's Orbit" subtitle="GUIDED BY HER LIGHT" iconName="moon"
-                        themeColor="#a5b4fc" glowColor="rgba(165, 180, 252, 0.12)"
+                        themeColor="rgb(var(--c-indigo-300))" glowColor="rgba(165, 180, 252, 0.12)"
                         inputPlaceholder="What's our next memory?"
                         items={ankItems}
                         onAdd={(text) => handleAddPersonal('ank', text)}
@@ -1420,7 +1453,7 @@ export default function MemoryBook() {
                     <PersonalBoard
                         className="order-3 lg:order-3"
                         title="Amy's Orbit" subtitle="ANCHORED BY HIS GRAVITY" iconName="sun"
-                        themeColor="#fcd34d" glowColor="rgba(251, 191, 36, 0.1)"
+                        themeColor="rgb(var(--c-amber-300))" glowColor="rgba(251, 191, 36, 0.1)"
                         inputPlaceholder="What's our next memory?"
                         items={amyItems}
                         onAdd={(text) => handleAddPersonal('amy', text)}
@@ -1445,7 +1478,7 @@ export default function MemoryBook() {
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
                             <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
-                            <button type="submit" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-white hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <button type="submit" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
                                 <Icon name="plus" size={16} />
                             </button>
                         </form>
@@ -1482,7 +1515,7 @@ export default function MemoryBook() {
                                 <Icon name="download" size={12} /> Export Backup
                             </Button>
                             <div className="px-5 py-2.5 rounded-full border border-white/10 bg-neutral-900/50 backdrop-blur-md flex items-center gap-2 shadow-xl">
-                                <Icon name="star" size={14} className="text-[#ccff00]" />
+                                <Icon name="star" size={14} className="text-accent" />
                                 <span className="text-xs font-bold tracking-wide text-neutral-200">{archivedItems.length} STARS</span>
                             </div>
                         </div>
@@ -1562,7 +1595,7 @@ export default function MemoryBook() {
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
                                 <Input name="idea" placeholder="Drop a new idea..." className="bg-neutral-900/50 border-neutral-800" />
-                                <button type="submit" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-white hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                                <button type="submit" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
                                     <Icon name="plus" size={16} />
                                 </button>
                             </form>
@@ -1606,7 +1639,7 @@ export default function MemoryBook() {
                 <div role="status" aria-live="polite" className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-2.5 rounded-2xl border text-xs leading-relaxed text-center shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 ${toast.tone === 'error' ? 'bg-red-950/80 border-red-500/30 text-red-200' : 'bg-neutral-900/90 border-white/10 text-neutral-200'}`}>
                     <span>{toast.text}</span>
                     {toast.action && (
-                        <button type="button" onClick={() => { const { onClick } = toast.action; clearTimeout(toastTimer.current); setToast(null); onClick(); }} className="h-8 px-3 -my-1 -mr-1.5 rounded-lg text-xs font-semibold text-[#ccff00] hover:bg-white/10 transition-colors">
+                        <button type="button" onClick={() => { const { onClick } = toast.action; clearTimeout(toastTimer.current); setToast(null); onClick(); }} className="h-8 px-3 -my-1 -mr-1.5 rounded-lg text-xs font-semibold text-accent hover:bg-white/10 transition-colors">
                             {toast.action.label}
                         </button>
                     )}
