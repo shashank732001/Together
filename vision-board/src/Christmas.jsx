@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 import { auth, db, appId, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
-import { GiftBox, SantaSleigh } from './SantaDelivery';
+import { GiftBox, SantaSleigh, Snow } from './SantaDelivery';
 
 // ---------- Jingle Bells (public domain), played as a little music box with Web Audio ----------
 const FREQ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
@@ -338,70 +338,6 @@ const Tree = ({ memories, onSelect }) => {
     );
 };
 
-// Depth-layered snowfall on a canvas. Most flakes are far away (small, dim, slow); a few near ones
-// are large, soft and out of focus. All drift with a slowly shifting wind and sway as they fall.
-const Snow = () => {
-    const ref = useRef(null);
-    useEffect(() => {
-        const canvas = ref.current;
-        const ctx = canvas.getContext('2d');
-        const sprite = document.createElement('canvas');
-        sprite.width = sprite.height = 64;
-        const sg = sprite.getContext('2d');
-        const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
-        grad.addColorStop(0, 'rgba(255,255,255,1)');
-        grad.addColorStop(0.3, 'rgba(255,255,255,0.75)');
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
-        sg.fillStyle = grad;
-        sg.fillRect(0, 0, 64, 64);
-
-        let w = 0, h = 0, raf = 0, last = performance.now();
-        const flakes = [];
-        const make = (top) => {
-            const z = Math.random() ** 1.8; // depth 0 (far) … 1 (near), skewed towards far
-            return {
-                x: Math.random() * w, y: top ? -10 : Math.random() * h, z,
-                r: 0.6 + z * z * 5.5 + Math.random() * 0.6,
-                vy: 14 + z * 62 + Math.random() * 8,
-                sway: 4 + z * 22, freq: 0.25 + Math.random() * 0.6, phase: Math.random() * Math.PI * 2,
-                a: z > 0.82 ? 0.32 : 0.22 + z * 0.65,
-            };
-        };
-        const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            w = window.innerWidth; h = window.innerHeight;
-            canvas.width = w * dpr; canvas.height = h * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = Math.min(340, Math.round((w * h) / 5200));
-            while (flakes.length < target) flakes.push(make(false));
-            flakes.length = target;
-        };
-        const draw = (t) => {
-            const dt = Math.min(0.05, (t - last) / 1000);
-            last = t;
-            ctx.clearRect(0, 0, w, h);
-            const wind = Math.sin(t / 9000) * 14 + 6;
-            for (const f of flakes) {
-                f.y += f.vy * dt;
-                f.x += wind * (0.35 + f.z) * dt;
-                if (f.y - f.r * 2 > h) Object.assign(f, make(true));
-                if (f.x > w + 20) f.x = -20; else if (f.x < -20) f.x = w + 20;
-                const x = f.x + Math.sin((t / 1000) * f.freq + f.phase) * f.sway;
-                const size = f.r * 4;
-                ctx.globalAlpha = f.a;
-                ctx.drawImage(sprite, x - size / 2, f.y - size / 2, size, size);
-            }
-        };
-        const loop = (t) => { draw(t); raf = requestAnimationFrame(loop); };
-
-        resize();
-        window.addEventListener('resize', resize);
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw(last);
-        else raf = requestAnimationFrame(loop);
-        return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-    }, []);
-    return <canvas ref={ref} className="fixed inset-0 w-full h-full pointer-events-none z-[1]" aria-hidden="true" />;
-};
 
 const SkyScene = () => (
     <div className="absolute inset-x-0 top-0 h-[760px] pointer-events-none overflow-hidden" aria-hidden="true">
@@ -550,7 +486,7 @@ export default function Christmas() {
     if (!allowed) return null;
 
     return (
-        <div className="min-h-screen w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="theme-dark min-h-screen w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap');
                 .font-serif { font-family: 'Playfair Display', serif !important; }

@@ -63,6 +63,71 @@ export const SantaSleigh = ({ width = 300 }) => (
     </svg>
 );
 
+// Depth-layered snowfall on a canvas. Most flakes are far away (small, dim, slow); a few near ones
+// are large, soft and out of focus. All drift with a slowly shifting wind and sway as they fall.
+export const Snow = () => {
+    const ref = useRef(null);
+    useEffect(() => {
+        const canvas = ref.current;
+        const ctx = canvas.getContext('2d');
+        const sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 64;
+        const sg = sprite.getContext('2d');
+        const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.3, 'rgba(255,255,255,0.75)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        sg.fillStyle = grad;
+        sg.fillRect(0, 0, 64, 64);
+
+        let w = 0, h = 0, raf = 0, last = performance.now();
+        const flakes = [];
+        const make = (top) => {
+            const z = Math.random() ** 1.8; // depth 0 (far) … 1 (near), skewed towards far
+            return {
+                x: Math.random() * w, y: top ? -10 : Math.random() * h, z,
+                r: 0.6 + z * z * 5.5 + Math.random() * 0.6,
+                vy: 14 + z * 62 + Math.random() * 8,
+                sway: 4 + z * 22, freq: 0.25 + Math.random() * 0.6, phase: Math.random() * Math.PI * 2,
+                a: z > 0.82 ? 0.32 : 0.22 + z * 0.65,
+            };
+        };
+        const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = window.innerWidth; h = window.innerHeight;
+            canvas.width = w * dpr; canvas.height = h * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const target = Math.min(340, Math.round((w * h) / 5200));
+            while (flakes.length < target) flakes.push(make(false));
+            flakes.length = target;
+        };
+        const draw = (t) => {
+            const dt = Math.min(0.05, (t - last) / 1000);
+            last = t;
+            ctx.clearRect(0, 0, w, h);
+            const wind = Math.sin(t / 9000) * 14 + 6;
+            for (const f of flakes) {
+                f.y += f.vy * dt;
+                f.x += wind * (0.35 + f.z) * dt;
+                if (f.y - f.r * 2 > h) Object.assign(f, make(true));
+                if (f.x > w + 20) f.x = -20; else if (f.x < -20) f.x = w + 20;
+                const x = f.x + Math.sin((t / 1000) * f.freq + f.phase) * f.sway;
+                const size = f.r * 4;
+                ctx.globalAlpha = f.a;
+                ctx.drawImage(sprite, x - size / 2, f.y - size / 2, size, size);
+            }
+        };
+        const loop = (t) => { draw(t); raf = requestAnimationFrame(loop); };
+
+        resize();
+        window.addEventListener('resize', resize);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw(last);
+        else raf = requestAnimationFrame(loop);
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+    }, []);
+    return <canvas ref={ref} className="fixed inset-0 w-full h-full pointer-events-none z-[1]" aria-hidden="true" />;
+};
+
 const wasOpened = () => { try { return localStorage.getItem(XMAS_OPENED_KEY) === '1'; } catch { return false; } };
 const canFlyPaths = () => typeof CSS !== 'undefined' && CSS.supports?.('offset-path', "path('M0 0 L1 1')");
 
@@ -136,6 +201,7 @@ export default function SantaDelivery() {
 
     return (
         <>
+            <Snow />
             <style>{`
                 @keyframes gift-wiggle { 0%,84%,100% { transform: rotate(0) } 88% { transform: rotate(-8deg) } 92% { transform: rotate(7deg) } 96% { transform: rotate(-3deg) } }
                 @keyframes open-me { 0%,100% { opacity: .55; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-3px) } }
@@ -168,7 +234,7 @@ export default function SantaDelivery() {
 
             {showGift && (
                 <div
-                    className={`fixed z-30 flex flex-col items-center ${opened ? 'bottom-5 right-5' : 'left-1/2 -translate-x-1/2 top-[62vh] -translate-y-1/2'}`}
+                    className={`theme-dark fixed z-30 flex flex-col items-center ${opened ? 'bottom-5 right-5' : 'left-1/2 -translate-x-1/2 top-[62vh] -translate-y-1/2'}`}
                 >
                     <button
                         ref={giftRef}
