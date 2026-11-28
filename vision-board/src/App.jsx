@@ -564,7 +564,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
     };
 
     return (
-        <div className="flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
+        <div className="glass flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                     <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.05)]">
@@ -1526,7 +1526,7 @@ export default function MemoryBook() {
                     )}
 
                     {archivedItems.length > 0 && (
-                        <div className="flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 shadow-2xl">
+                        <div className="glass flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 shadow-2xl">
                             <div className="relative flex-1">
                                 <Icon name="search" size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
                                 <Input type="text" placeholder="Search memories..." value={archiveSearch} onChange={(e) => setArchiveSearch(e.target.value)} className="pl-11 bg-neutral-950/80 border-neutral-800/80 h-11" />
@@ -1551,7 +1551,7 @@ export default function MemoryBook() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 md:gap-y-10">
                         {Object.keys(groupedArchive).length === 0 ? (
-                            <div className="col-span-full text-center py-20 text-neutral-500 border border-dashed border-neutral-800/50 rounded-3xl bg-neutral-900/20 backdrop-blur-sm">
+                            <div className="glass col-span-full text-center py-20 text-neutral-500 border border-dashed border-neutral-800/50 rounded-3xl bg-neutral-900/20 backdrop-blur-sm">
                                 {archivedItems.length === 0 ? "The sky is waiting for its first star." : "No memories found matching your search."}
                             </div>
                         ) : (
