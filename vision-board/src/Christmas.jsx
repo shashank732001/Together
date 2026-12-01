@@ -3,6 +3,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 import { auth, db, appId, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
 import { GiftBox, SantaSleigh, Snow } from './SantaDelivery';
+import { TreeBase, Present, halfWidthAt, starPoints } from './treeArt';
+import { Shape, LABELS } from './treeDecorations';
 
 // ---------- Jingle Bells (public domain), played as a little music box with Web Audio ----------
 const FREQ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
@@ -56,36 +58,6 @@ function startMusicBox() {
     };
 }
 
-// ---------- Tree geometry (viewBox 400x560) ----------
-// Six stacked tiers with gently concave sides and scalloped hems. [apexY, hemY, halfWidth]
-const TIERS = [[56, 148, 56], [90, 210, 88], [134, 276, 114], [184, 346, 138], [238, 414, 160], [296, 480, 180]];
-const sideCurve = ([top, base, w]) => [[200, top], [200 + w * 0.42, top + (base - top) * 0.62], [200 + w, base]];
-const quad = ([p0, p1, p2], t) => {
-    const u = 1 - t;
-    return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
-};
-const TIER_EDGES = TIERS.map((t) => Array.from({ length: 41 }, (_, i) => quad(sideCurve(t), i / 40)));
-// Half-width of the visible tree at height y (max over the tiers covering y).
-const halfWidthAt = (y) => Math.max(0, ...TIER_EDGES.map((pts) => {
-    for (let i = 1; i < pts.length; i++) {
-        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-        if (y >= y0 && y <= y1) return x0 - 200 + ((x1 - x0) * (y - y0)) / (y1 - y0);
-    }
-    return 0;
-}));
-const tierPath = (t) => {
-    const [top, base, w] = t;
-    const [, c] = sideCurve(t);
-    const n = Math.max(3, Math.round(w / 20)), step = (2 * w) / n;
-    let d = `M200 ${top} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${200 + w} ${base}`;
-    for (let k = 0; k < n; k++) {
-        const x0 = 200 + w - k * step, x1 = x0 - step;
-        d += ` Q${((x0 + x1) / 2).toFixed(1)} ${base + 11} ${x1.toFixed(1)} ${base}`;
-    }
-    return `${d} Q${(400 - c[0]).toFixed(1)} ${c[1].toFixed(1)} 200 ${top} Z`;
-};
-const hemPath = (t) => tierPath(t).replace(/^M200 \S+ Q\S+ \S+ /, 'M').replace(/ Q\S+ \S+ 200 \S+ Z$/, '');
-
 const ROW_YS = [124, 164, 204, 244, 284, 324, 364, 404, 446];
 const GAP = 40, EDGE = 17;
 // Ornament spots in reading order (top row first, left to right), so sort order == position on the tree.
@@ -101,26 +73,8 @@ console.assert(SPOTS.every(([x, y]) => Math.abs(x - 200) <= halfWidthAt(y) - EDG
 const spreadSpots = (n) => (n <= 1 ? Array(n).fill(0) : Array.from({ length: n }, (_, i) => Math.round((i * (SPOTS.length - 1)) / (n - 1))));
 console.assert(SPOTS.every((_, k) => new Set(spreadSpots(k + 1)).size === k + 1), 'two ornaments on one spot');
 
-// Fairy-light strands draped across each tier, alternating which side hangs lower.
-const STRANDS = TIERS.slice(1).map(([, base], i) => {
-    const hi = base - 50, lo = base - 20;
-    const [yl, yr] = i % 2 ? [lo, hi] : [hi, lo];
-    return [200 - (halfWidthAt(yl) - 8), yl, 200, Math.max(yl, yr) + 18, 200 + (halfWidthAt(yr) - 8), yr];
-});
-const BULBS = STRANDS.flatMap(([x0, y0, cx, cy, x1, y1], s) => {
-    const n = 9 + s * 2;
-    return Array.from({ length: n }, (_, j) => {
-        const [x, y] = quad([[x0, y0], [cx, cy], [x1, y1]], (j + 0.5) / n);
-        return { x, y, d: ((s * 13 + j) * 0.41) % 3 };
-    });
-});
-
 const ORNAMENT_COLORS = ['#e11d48', '#93c5fd', '#f9a8d4', '#e2e8f0', '#a78bfa', '#5eead4', '#fb7185'];
 const ornamentColor = (m, i) => (m.rating === 5 ? '#fbbf24' : ORNAMENT_COLORS[i % ORNAMENT_COLORS.length]);
-const starPoints = (cx, cy, R, r = R * 0.45) => Array.from({ length: 10 }, (_, i) => {
-    const a = (Math.PI / 5) * i - Math.PI / 2, rad = i % 2 ? r : R;
-    return `${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`;
-}).join(' ');
 
 // Used only if the memory book has no completed memories yet.
 const FALLBACK = [
@@ -136,205 +90,48 @@ const pickMemories = (items) => [...(items.length ? items : FALLBACK)]
     .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (a.createdAt || 0) - (b.createdAt || 0))
     .slice(0, SPOTS.length);
 
-// ---------- Characters (flat illustrations, feet at local 0,0) ----------
-const Elf = ({ x, y, s = 1, flip, tunic = '#15803d', hat = '#dc2626', wave }) => (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-        <ellipse cx="0" cy="0" rx="15" ry="2.6" fill="#000" opacity=".2" />
-        <path d="M-2 0 H-10 Q-15 0 -15 -5 Q-12 -2.5 -8 -3.5 V-4 H-2 Z" fill="#7c2d12" />
-        <path d="M2 0 H10 Q15 0 15 -5 Q12 -2.5 8 -3.5 V-4 H2 Z" fill="#7c2d12" />
-        <rect x="-7" y="-16" width="4.6" height="12" fill="#fff" />
-        <rect x="2.4" y="-16" width="4.6" height="12" fill="#fff" />
-        <path d="M-7 -13 h4.6 M-7 -8.5 h4.6 M2.4 -13 h4.6 M2.4 -8.5 h4.6" stroke="#dc2626" strokeWidth="2" />
-        <path d="M-8 -38 L8 -38 L13 -16 L10 -13 L7 -16 L4 -13 L1 -16 L-2 -13 L-5 -16 L-8 -13 L-11 -16 L-13 -16 Z" fill={tunic} />
-        <rect x="-10.6" y="-27" width="21.2" height="3.6" fill="#3f2a14" />
-        <rect x="-2.6" y="-27.6" width="5.2" height="4.8" rx="1" fill="none" stroke="#fbbf24" strokeWidth="1.3" />
-        <path d="M-9 -38.5 L-6 -34 L-3 -38.5 L0 -34 L3 -38.5 L6 -34 L9 -38.5 Z" fill="#dc2626" />
-        <path d="M-8 -36 Q-14 -30 -13 -22" stroke={tunic} strokeWidth="4.6" strokeLinecap="round" fill="none" />
-        <circle cx="-13" cy="-20.5" r="2.7" fill="#f6c9a4" />
-        {wave ? (
-            <g className="elf-wave">
-                <path d="M8 -36 Q14 -42 15 -51" stroke={tunic} strokeWidth="4.6" strokeLinecap="round" fill="none" />
-                <circle cx="15.3" cy="-53" r="2.7" fill="#f6c9a4" />
-            </g>
-        ) : (
-            <>
-                <path d="M8 -36 Q14 -30 13 -22" stroke={tunic} strokeWidth="4.6" strokeLinecap="round" fill="none" />
-                <circle cx="13" cy="-20.5" r="2.7" fill="#f6c9a4" />
-            </>
-        )}
-        <path d="M-8.5 -47 L-16 -53 L-8 -42.5 Z" fill="#efb48d" />
-        <path d="M8.5 -47 L16 -53 L8 -42.5 Z" fill="#efb48d" />
-        <circle cx="0" cy="-46" r="9" fill="#f6c9a4" />
-        <circle cx="-3.2" cy="-47" r="1.2" fill="#1f2937" />
-        <circle cx="3.2" cy="-47" r="1.2" fill="#1f2937" />
-        <circle cx="-5.2" cy="-43.5" r="1.9" fill="#fb7185" opacity=".55" />
-        <circle cx="5.2" cy="-43.5" r="1.9" fill="#fb7185" opacity=".55" />
-        <path d="M-2.6 -42.6 Q0 -40.4 2.6 -42.6" stroke="#9a3412" strokeWidth="1" fill="none" strokeLinecap="round" />
-        <path d="M-9.5 -51 C-7 -63 4 -71 16 -67 L13 -63.5 C7 -64.5 4 -58 9 -51 Z" fill={hat} />
-        <rect x="-10.6" y="-53.6" width="21.2" height="4.6" rx="2.3" fill="#fff" />
-        <circle cx="16" cy="-67" r="3.1" fill="#fde68a" />
-    </g>
-);
+// Every memory gets its own kind of decoration, in an order that keeps neighbours different;
+// kinds only repeat once there are more memories than kinds. 5-star memories are tinted gold.
+const MEMORY_KINDS = ['gingerbread', 'bauble', 'bell', 'heart', 'snowman', 'gift', 'candy', 'stripe', 'snowflake', 'bow', 'mistletoe', 'glitter'];
+const memoryDecoration = (m, i, [x, y]) => ({ kind: MEMORY_KINDS[i % MEMORY_KINDS.length], x, y, color: ornamentColor(m, i) });
+// Wiggle-and-glow hint: each decoration takes a turn every NUDGE_S seconds, staggered so only one or two move at once.
+const NUDGE_S = 9;
+console.assert(MEMORY_KINDS.every((k) => k in LABELS), 'memory tree uses a decoration kind the home tree does not have');
 
-const StandingReindeer = ({ x, y, s = 1, flip }) => (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-        <ellipse cx="2" cy="0" rx="25" ry="3" fill="#000" opacity=".2" />
-        {[-17, -10, 10, 16].map((lx) => (
-            <g key={lx}>
-                <rect x={lx} y="-25" width="4" height="24" rx="1.6" fill="#7a4a26" />
-                <rect x={lx - 0.4} y="-3.5" width="4.8" height="3.5" rx="1" fill="#2b1a0e" />
-            </g>
-        ))}
-        <ellipse cx="0" cy="-31" rx="21" ry="11" fill="#9a6234" />
-        <ellipse cx="2" cy="-25.5" rx="14" ry="5" fill="#d9b48f" />
-        <ellipse cx="-21" cy="-37" rx="4" ry="3" fill="#f5e6d3" />
-        <path d="M10 -37 L18 -59 L27 -57 L21 -31 Z" fill="#9a6234" />
-        <path d="M12 -43 Q20 -38 25 -45 L26 -41 Q19 -33 11 -38 Z" fill="#dc2626" />
-        <path d="M17 -40 L15 -29 L19.5 -30 Z" fill="#b91c1c" />
-        <path d="M22 -67 Q18 -77 12 -81 M17 -75 L11 -74 M27 -68 Q30 -79 37 -83 M31.5 -77 L37 -75" stroke="#5b3a1e" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-        <ellipse cx="18" cy="-65" rx="4.5" ry="2" fill="#7a4a26" transform="rotate(-25 18 -65)" />
-        <ellipse cx="25" cy="-61" rx="8" ry="6.5" fill="#9a6234" />
-        <ellipse cx="32" cy="-58" rx="5" ry="4" fill="#c58f5c" />
-        <circle cx="36.5" cy="-59" r="2.6" fill="#ef4444" className="glow-nose" />
-        <circle cx="26" cy="-63" r="1.3" fill="#1f2937" />
-    </g>
-);
-
-const Present = ({ x, w, h, body, lid, ribbon }) => {
-    const y = 528 - h, mid = x + w / 2;
-    return (
-        <g>
-            <rect x={x} y={y} width={w} height={h} rx="3" fill={body} />
-            <rect x={x} y={y} width={w} height={h} rx="3" fill="url(#boxShade)" />
-            <rect x={x - 2} y={y} width={w + 4} height="7" rx="2.5" fill={lid} />
-            <rect x={mid - 3} y={y} width="6" height={h} fill={ribbon} />
-            <ellipse cx={mid - 6} cy={y - 3} rx="6.5" ry="3.6" fill={ribbon} transform={`rotate(-28 ${mid - 6} ${y - 3})`} />
-            <ellipse cx={mid + 6} cy={y - 3} rx="6.5" ry="3.6" fill={ribbon} transform={`rotate(28 ${mid + 6} ${y - 3})`} />
-            <circle cx={mid} cy={y - 1} r="2.8" fill={ribbon} style={{ filter: 'brightness(.85)' }} />
-        </g>
-    );
-};
-
+// Same tree as the home page (lights, garland, elves, reindeer); gold stars fill spots without a memory.
 const Tree = ({ memories, onSelect }) => {
     const used = spreadSpots(memories.length);
     const free = SPOTS.filter((_, k) => !used.includes(k));
     return (
-    <svg viewBox="0 0 400 560" className="w-full max-w-[520px] mx-auto" role="group" aria-label="Christmas tree of our memories">
-        <defs>
-            <linearGradient id="needles" x1="20" y1="0" x2="380" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#2f9e6a" />
-                <stop offset="0.45" stopColor="#17673f" />
-                <stop offset="1" stopColor="#08301e" />
-            </linearGradient>
-            <linearGradient id="tierShade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0.35" stopColor="#000" stopOpacity="0" />
-                <stop offset="1" stopColor="#000" stopOpacity="0.38" />
-            </linearGradient>
-            <radialGradient id="treeGlow" cx="0.5" cy="0.55" r="0.5">
-                <stop offset="0" stopColor="#fde68a" stopOpacity="0.22" />
-                <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="starGlow">
-                <stop offset="0" stopColor="#fde68a" stopOpacity="0.95" />
-                <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="shine" cx="0.32" cy="0.28" r="0.8">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
-                <stop offset="0.25" stopColor="#fff" stopOpacity="0.08" />
-                <stop offset="1" stopColor="#000" stopOpacity="0.45" />
-            </radialGradient>
-            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fef3c7" />
-                <stop offset="0.45" stopColor="#f59e0b" />
-                <stop offset="1" stopColor="#fcd34d" />
-            </linearGradient>
-            <linearGradient id="boxShade" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.18" />
-                <stop offset="1" stopColor="#000" stopOpacity="0.3" />
-            </linearGradient>
-            <linearGradient id="snowMound" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#f8fbff" />
-                <stop offset="1" stopColor="#b6c8e6" />
-            </linearGradient>
-            <filter id="bulbGlow" x="-200%" y="-200%" width="500%" height="500%">
-                <feGaussianBlur stdDeviation="2.4" result="b" />
-                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-        </defs>
-
-        <ellipse cx="200" cy="300" rx="230" ry="260" fill="url(#treeGlow)" />
-
-        {/* trunk */}
-        <rect x="186" y="470" width="28" height="50" rx="3" fill="#4a2f1a" />
-
-        {/* tiers: needles gradient + shading + frosted hem */}
-        {[...TIERS].reverse().map((t, i) => (
-            <g key={i}>
-                <path d={tierPath(t)} fill="url(#needles)" />
-                <path d={tierPath(t)} fill="url(#tierShade)" />
-                <path d={hemPath(t)} stroke="#e8f1ff" strokeOpacity="0.55" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-            </g>
-        ))}
-
-        {/* fairy lights */}
-        {STRANDS.map(([x0, y0, cx, cy, x1, y1], i) => (
-            <path key={i} d={`M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`} stroke="#fde68a" strokeOpacity="0.28" strokeWidth="0.9" fill="none" />
-        ))}
-        <g filter="url(#bulbGlow)">
-            {BULBS.map((b, i) => (
-                <circle key={i} cx={b.x} cy={b.y} r="2.3" fill={i % 4 === 3 ? '#fecaca' : '#fff1c1'} className="tree-light" style={{ animationDelay: `${b.d}s` }} />
+        <TreeBase label="Christmas tree of our memories">
+            {free.map(([x, y], i) => (
+                <polygon key={i} points={starPoints(x, y, 7.5)} fill="url(#gold)" className="tree-light" style={{ animationDelay: `${(i * 0.53) % 3}s` }} />
             ))}
-        </g>
-
-        {/* gold stars fill any spot without a memory */}
-        {free.map(([x, y], i) => (
-            <polygon key={i} points={starPoints(x, y, 7.5)} fill="url(#gold)" className="tree-light" style={{ animationDelay: `${(i * 0.53) % 3}s` }} />
-        ))}
-
-        {/* topper */}
-        <g className="star-rays" style={{ transformOrigin: '200px 50px' }}>
-            {Array.from({ length: 12 }, (_, i) => (
-                <line key={i} x1="200" y1="50" x2={200 + 46 * Math.cos((i * Math.PI) / 6)} y2={50 + 46 * Math.sin((i * Math.PI) / 6)} stroke="#fde68a" strokeOpacity={i % 2 ? 0.25 : 0.5} strokeWidth="1" />
-            ))}
-        </g>
-        <circle cx="200" cy="50" r="34" fill="url(#starGlow)" className="star-glow" />
-        <polygon points={starPoints(200, 50, 22, 9.5)} fill="url(#gold)" stroke="#fef3c7" strokeWidth="1" />
-
-        {/* snowy ground, presents and friends */}
-        <path d="M14 548 C14 520 70 508 130 512 Q200 500 270 512 C330 508 386 520 386 548 Q200 562 14 548 Z" fill="url(#snowMound)" />
-        <Present x={128} w={40} h={30} body="#be123c" lid="#e11d48" ribbon="#fcd34d" />
-        <Present x={172} w={26} h={20} body="#1e40af" lid="#2563eb" ribbon="#e2e8f0" />
-        <Present x={204} w={30} h={26} body="#047857" lid="#059669" ribbon="#fecaca" />
-        <Present x={238} w={28} h={36} body="#6d28d9" lid="#7c3aed" ribbon="#fde68a" />
-        <Elf x={52} y={530} s={1.05} wave />
-        <Elf x={96} y={532} s={0.9} flip tunic="#b91c1c" hat="#15803d" />
-        <StandingReindeer x={336} y={532} s={1.1} flip />
-
-        {/* memory ornaments */}
-        {memories.map((m, i) => {
-            const [x, y] = SPOTS[used[i]];
-            const five = m.rating === 5;
-            const r = five ? 12.5 : 10.5;
-            return (
-                <g
-                    key={m.id || i}
-                    role="button" tabIndex={0}
-                    aria-label={`Memory${m.rating ? `, ${m.rating} stars` : ''}: ${m.text}`}
-                    onClick={() => onSelect(i)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); } }}
-                    className="ornament cursor-pointer focus:outline-none"
-                    style={{ transformOrigin: `${x}px ${y - r - 4}px`, animationDelay: `${(i * 0.35) % 4}s` }}
-                >
-                    <circle cx={x} cy={y} r={r + 9} fill="transparent" />
-                    <line x1={x} y1={y - r - 5} x2={x} y2={y - r} stroke="#fde68a" strokeOpacity="0.7" strokeWidth="0.8" />
-                    <rect x={x - 3.5} y={y - r - 2.5} width="7" height="4" rx="1.2" fill="#e5e7eb" />
-                    <circle cx={x} cy={y} r={r} fill={five ? 'url(#gold)' : ornamentColor(m, i)} />
-                    <circle cx={x} cy={y} r={r} fill="url(#shine)" />
-                    {five && <polygon points={starPoints(x, y + 0.5, 4.8)} fill="#fff" opacity="0.92" />}
-                </g>
-            );
-        })}
-    </svg>
+            <Present x={128} w={40} h={30} body="#be123c" lid="#e11d48" ribbon="#fcd34d" />
+            <Present x={172} w={26} h={20} body="#1e40af" lid="#2563eb" ribbon="#e2e8f0" />
+            <Present x={204} w={30} h={26} body="#047857" lid="#059669" ribbon="#fecaca" />
+            <Present x={238} w={28} h={36} body="#6d28d9" lid="#7c3aed" ribbon="#fde68a" />
+            {memories.map((m, i) => {
+                const [x, y] = SPOTS[used[i]];
+                return (
+                    <g
+                        key={m.id || i}
+                        role="button" tabIndex={0}
+                        aria-label={`Memory${m.rating ? `, ${m.rating} stars` : ''}: ${m.text}`}
+                        onClick={() => onSelect(i)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); } }}
+                        className="ornament cursor-pointer focus:outline-none"
+                        style={{ animationDelay: `${(i * 0.35) % 4}s` }}
+                    >
+                        <g className="nudge" style={{ animationDelay: `${(i * 1.37) % NUDGE_S}s` }}>
+                            <circle cx={x} cy={y} r="20" fill="url(#ta-warm)" className="nudge-glow" style={{ animationDelay: `${(i * 1.37) % NUDGE_S}s` }} />
+                            <circle cx={x} cy={y} r="18" fill="transparent" />
+                            <Shape d={memoryDecoration(m, i, [x, y])} />
+                        </g>
+                    </g>
+                );
+            })}
+        </TreeBase>
     );
 };
 
@@ -488,7 +285,6 @@ export default function Christmas() {
     return (
         <div className="theme-dark min-h-screen w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap');
                 .font-serif { font-family: 'Playfair Display', serif !important; }
                 @keyframes twinkle { 0%,100% { opacity:1 } 50% { opacity:.3 } }
                 .tree-light { animation: twinkle 3s ease-in-out infinite; }
@@ -497,8 +293,14 @@ export default function Christmas() {
                 @keyframes spin { to { transform: rotate(360deg) } }
                 .star-rays { animation: spin 40s linear infinite; }
                 @keyframes sway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
-                .ornament { animation: sway 4.5s ease-in-out infinite; transition: filter .2s; }
+                .ornament { animation: sway 4.5s ease-in-out infinite; transition: filter .2s; transform-box: fill-box; transform-origin: 50% 0%; }
                 .ornament:hover, .ornament:focus-visible { filter: brightness(1.25) drop-shadow(0 0 8px rgba(255,241,193,.9)); }
+                /* "Tap me" hint without words: a quick wiggle plus a warm glow, one decoration at a time. */
+                .nudge { transform-box: fill-box; transform-origin: 50% 0%; animation: nudge ${NUDGE_S}s ease-in-out infinite; }
+                @keyframes nudge { 0%,86%,100% { transform: none } 88% { transform: rotate(-13deg) scale(1.18) } 90.5% { transform: rotate(11deg) scale(1.18) } 93% { transform: rotate(-7deg) scale(1.1) } 95.5% { transform: rotate(3deg) } }
+                .nudge-glow { opacity: 0; animation: nudge-glow ${NUDGE_S}s ease-in-out infinite; }
+                @keyframes nudge-glow { 0%,85%,99%,100% { opacity: 0 } 89%,95% { opacity: 1 } }
+                .ornament:hover .nudge-glow, .ornament:focus-visible .nudge-glow { animation: none; opacity: 1; }
                 @keyframes wave { 0%,100% { transform: rotate(-12deg) } 50% { transform: rotate(18deg) } }
                 .elf-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 1.4s ease-in-out infinite; }
                 @keyframes glow-nose { 0%,100% { opacity:1 } 50% { opacity:.45 } }
@@ -508,7 +310,7 @@ export default function Christmas() {
                     24% { transform: translate(calc(100vw + 40px), -8px) rotate(-5deg); }
                     100% { transform: translate(calc(100vw + 40px), -8px) rotate(-5deg); }
                 }
-                .sky-santa { animation: sky-santa 30s linear 1.5s infinite; transform: translate(-200px, 56px); filter: brightness(0); opacity: .88; }
+                .sky-santa { animation: sky-santa 30s linear 1.5s infinite; transform: translate(-200px, 56px); filter: brightness(0); opacity: .88; will-change: transform; }
                 @keyframes rise { from { opacity:0; transform: translateY(24px) } to { opacity:1; transform:none } }
                 .rise { animation: rise 1s cubic-bezier(.2,.8,.2,1) both; }
                 @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
@@ -520,7 +322,7 @@ export default function Christmas() {
                 .memory-scroll::-webkit-scrollbar { width: 4px } .memory-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px }
                 .grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
                 @media (prefers-reduced-motion: reduce) {
-                    .ornament, .tree-light, .star-glow, .star-rays, .bob, .rise, .modal-pop, .modal-fade, .elf-wave, .sky-santa, .glow-nose { animation: none !important; }
+                    .nudge, .nudge-glow, .ornament, .tree-light, .star-glow, .star-rays, .bob, .rise, .modal-pop, .modal-fade, .elf-wave, .sky-santa, .glow-nose { animation: none !important; }
                     .sky-santa { display: none; }
                 }
             `}</style>
@@ -567,18 +369,28 @@ export default function Christmas() {
                             <Tree memories={memories} onSelect={setSelected} />
                         </div>
 
-                        {/* Letter — edit the words below to make it yours */}
-                        <article className="relative w-full max-w-md mx-auto rounded-[24px] p-[1px] bg-gradient-to-b from-amber-200/30 via-white/10 to-rose-300/20 shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
-                            <div className="relative rounded-[23px] bg-[#0b1729]/85 backdrop-blur-2xl px-6 py-7 sm:px-8 sm:py-8 overflow-hidden">
-                                <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-rose-400/10 blur-3xl" />
-                                <Holly className="absolute top-4 right-4 w-12 sm:w-14 rotate-12" />
-                                <span className="relative text-[10px] tracking-[0.28em] font-semibold text-rose-300/90 uppercase">A note for you</span>
-                                <div className="relative mt-5 space-y-4 font-serif text-base sm:text-[1.05rem] text-neutral-100/90 leading-[1.7]">
-                                    <p className="text-xl sm:text-2xl text-white">My Chinnu,</p>
-                                    <p>This is our very first Christmas, and I wanted to give you something that holds a little piece of us — every plan we made, every memory we checked off together.</p>
-                                    <p>Thank you for being my favourite person to build a universe with. Here's to this Christmas, and all the ones after it.</p>
-                                    <p className="italic text-amber-200">Merry Christmas. I love you.</p>
-                                    <p className="text-right italic text-neutral-400">— Ank</p>
+                        {/* Handwritten letter on paper. Edit the words below to make them yours. */}
+                        <article className="relative w-full max-w-md mx-auto -rotate-1">
+                            {/* washi tape holding the note up */}
+                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 rotate-2 w-28 h-7 bg-rose-300/70 shadow-sm z-10" aria-hidden="true" />
+                            <div
+                                className="relative rounded-[6px] px-7 pt-10 pb-8 sm:px-9 shadow-[0_30px_70px_rgba(0,0,0,0.55)] overflow-hidden"
+                                style={{
+                                    color: '#2d2433',
+                                    fontFamily: "'Caveat', cursive",
+                                    background: 'repeating-linear-gradient(180deg, transparent 0 2.15rem, rgba(96,130,182,.22) 2.15rem calc(2.15rem + 1px)), #fbf6ea',
+                                    backgroundPosition: '0 2.35rem',
+                                }}
+                            >
+                                <Holly className="absolute top-3 right-3 w-12 rotate-12" />
+                                <div className="text-[1.6rem] leading-[2.15rem] space-y-[2.15rem]">
+                                    <p className="text-[1.9rem] font-semibold">My Chinnu,</p>
+                                    <p>Our first Christmas! I honestly had no idea what to get you, so I ended up making you this little corner of the internet instead.</p>
+                                    <p>Every ornament on that tree is something we actually did together. Go on, tap them. Some of them still make me smile like an idiot.</p>
+                                    <p>Thank you for being so patient with me, for all the late night talks, and for making the normal days feel like the best ones.</p>
+                                    <p>Can't wait to fill next year's tree with you.</p>
+                                    <p>Merry Christmas, I love you so much <span className="text-rose-600">♥</span></p>
+                                    <p className="text-right font-semibold text-[1.8rem]" style={{ color: '#9f1239' }}>Yours, Ank</p>
                                 </div>
                             </div>
                         </article>

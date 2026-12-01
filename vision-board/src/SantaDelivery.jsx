@@ -93,11 +93,11 @@ export const Snow = () => {
             };
         };
         const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = 1; // soft blurry flakes look the same at 1x; 2x would draw 4x the pixels every frame
             w = window.innerWidth; h = window.innerHeight;
             canvas.width = w * dpr; canvas.height = h * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = Math.min(340, Math.round((w * h) / 5200));
+            const target = Math.min(240, Math.round((w * h) / 6500));
             while (flakes.length < target) flakes.push(make(false));
             flakes.length = target;
         };
@@ -125,7 +125,8 @@ export const Snow = () => {
         else raf = requestAnimationFrame(loop);
         return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
     }, []);
-    return <canvas ref={ref} className="fixed inset-0 w-full h-full pointer-events-none z-[1]" aria-hidden="true" />;
+    // In front of the content: behind frosted-glass cards, every snow frame would force each card to re-blur.
+    return <canvas ref={ref} className="fixed inset-0 w-full h-full pointer-events-none z-[45]" aria-hidden="true" />;
 };
 
 const wasOpened = () => { try { return localStorage.getItem(XMAS_OPENED_KEY) === '1'; } catch { return false; } };
@@ -220,7 +221,7 @@ export default function SantaDelivery() {
                 <div
                     ref={santaRef}
                     className="fixed left-0 top-0 z-[35] pointer-events-none"
-                    style={{ visibility: 'hidden', offsetAnchor: 'center', offsetRotate: 'auto' }}
+                    style={{ visibility: 'hidden', offsetAnchor: 'center', offsetRotate: 'auto', willChange: 'transform, offset-distance' }}
                     aria-hidden="true"
                 >
                     <div ref={bobRef} className="relative">

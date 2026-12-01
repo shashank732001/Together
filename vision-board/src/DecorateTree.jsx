@@ -224,7 +224,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
     };
 
     return (
-        <div className={`grid lg:grid-cols-2 gap-8 items-start lights-${lights}${shaking ? ' shaking' : ''}`}>
+        <div className={`deco-panel grid lg:grid-cols-2 gap-8 items-start lights-${lights}${shaking ? ' shaking' : ''}`}>
             <style>{`
                 @keyframes twinkle { 0%,100% { opacity:1 } 50% { opacity:.3 } }
                 .tree-light { animation: twinkle 3s ease-in-out infinite; transition: opacity .4s; }
@@ -252,6 +252,10 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                 .shaking .tree-wrap > svg { animation: shake .8s ease-in-out; transform-origin: 50% 95%; }
                 @keyframes jiggle { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-18deg) } 75% { transform: rotate(18deg) } }
                 .shaking .deco { animation: jiggle .27s ease-in-out 3; }
+                /* Light theme only remaps neutral-* text; the pale accent text here needs deeper shades on the white card. */
+                html[data-theme="light"] .deco-panel .text-emerald-200, html[data-theme="light"] .deco-panel .text-emerald-300, html[data-theme="light"] .deco-panel .text-emerald-300\\/90 { color: #047857; }
+                html[data-theme="light"] .deco-panel .text-rose-200 { color: #be123c; }
+                html[data-theme="light"] .deco-panel .tray-preview { filter: drop-shadow(0 0 .6px rgba(15,23,42,.7)); }
                 @media (prefers-reduced-motion: reduce) {
                     .tree-light, .star-glow, .star-rays, .deco, .deco.unread, .drop, .spark, .sel-ring, .shaking .tree-wrap > svg, .shaking .deco { animation: none !important; }
                     .lights-off .tree-light { opacity: .12; }
@@ -343,7 +347,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                                     }}
                                     className={`group flex flex-col items-center gap-1 rounded-2xl border p-2 transition-all ${picked === kind ? 'border-emerald-300/70 bg-emerald-400/15 shadow-[0_0_18px_rgba(110,231,183,.25)]' : 'border-white/10 bg-white/5 hover:border-white/30 hover:-translate-y-0.5'}`}
                                 >
-                                    <svg viewBox="-18 -18 36 36" className="w-9 h-9" aria-hidden="true">
+                                    <svg viewBox="-18 -18 36 36" className="tray-preview w-9 h-9" aria-hidden="true">
                                         <Shape d={{ kind, x: 0, y: 0, color: picked === kind && colorsFor(kind) ? color : (colorsFor(kind) || NOTE_COLORS)[0] }} />
                                     </svg>
                                     <span className={`text-[11px] font-medium leading-tight text-center ${picked === kind ? 'text-emerald-200' : 'text-neutral-300'}`}>{label}</span>
@@ -413,9 +417,10 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                     <div className="relative rounded-2xl border border-white/10 bg-white/5 p-5" role="dialog" aria-label={LABELS[open.kind]}>
                         <button type="button" onClick={() => setOpenId(null)} aria-label="Close" className="absolute top-3 right-4 text-neutral-500 hover:text-white">×</button>
                         {open.kind === 'note' ? (
-                            <div className="rounded-md p-5 text-neutral-800 shadow-lg -rotate-1" style={{ background: open.color }}>
+                            <div className="rounded-md p-5 shadow-lg -rotate-1" style={{ background: open.color, color: '#3b1f2b' }}>
+                                {/* Fixed ink colours: the paper is always pastel, but the theme flips neutral-* shades in light mode. */}
                                 <p className="font-serif italic text-xl leading-snug break-words">{open.text}</p>
-                                <p className="text-xs mt-3 text-neutral-600">From {open.addedBy || 'someone special'} ♥</p>
+                                <p className="text-xs mt-3" style={{ color: '#7a4a5c' }}>From {open.addedBy || 'someone special'} ♥</p>
                             </div>
                         ) : (
                             <p className="text-sm text-neutral-300">{LABELS[open.kind]}<Tag name={open.addedBy} verb="Hung" /></p>
