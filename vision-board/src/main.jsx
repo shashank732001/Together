@@ -1,14 +1,16 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
-import Christmas from './Christmas.jsx'
 
 // No router: one extra page, picked by path. vercel.json rewrites every path to index.html.
-const Page = window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/christmas' ? Christmas : App
+// Each page is its own file, so visitors only download the page they open.
+const isChristmas = window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/christmas'
+const Page = lazy(() => (isChristmas ? import('./Christmas.jsx') : import('./App.jsx')))
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Page />
+    <Suspense fallback={<div className="min-h-screen bg-[#020617]" />}>
+      <Page />
+    </Suspense>
   </StrictMode>,
 )
