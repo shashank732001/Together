@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
-import { toPng } from 'html-to-image';
 import SantaDelivery from './SantaDelivery';
 import DayScene from './DayScene';
-import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS, isSantaFlying } from './shared';
+import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS, isSantaFlying, isPreview, isTreeSeason } from './shared';
+
+// Only downloaded in December, when the tree shows.
+const DecorateTree = lazy(() => import('./DecorateTree'));
 
 const Icon = ({ name, size = 16, className = "", style = {} }) => {
     const icons = {
@@ -117,31 +119,23 @@ const sanitizeImportedMemory = (raw) => {
     };
 };
 
+// The glow follows the mouse through CSS variables set straight on the element, so moving
+// the mouse never re-renders the card (and everything inside it, like the tree).
 const SpotlightCard = ({ children, className = "", spotlightColor = "rgba(255,255,255,0.08)" }) => {
-    const divRef = useRef(null);
-    const [position, setPosition] = useState({ x: 0, y: 0 });
-    const [opacity, setOpacity] = useState(0);
-
     const handleMouseMove = (e) => {
-        if (!divRef.current) return;
-        const rect = divRef.current.getBoundingClientRect();
-        setPosition({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+        const el = e.currentTarget, rect = el.getBoundingClientRect();
+        el.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+        el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
     };
 
     return (
         <div
-            ref={divRef}
             onMouseMove={handleMouseMove}
-            onMouseEnter={() => setOpacity(1)}
-            onMouseLeave={() => setOpacity(0)}
-            className={`glass relative overflow-hidden ${className}`}
+            className={`glass group/spot relative overflow-hidden ${className}`}
         >
             <div
-                className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-500 ease-in-out"
-                style={{
-                    opacity,
-                    background: `radial-gradient(500px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 40%)`,
-                }}
+                className="pointer-events-none absolute -inset-px opacity-0 group-hover/spot:opacity-100 transition-opacity duration-500 ease-in-out"
+                style={{ background: `radial-gradient(500px circle at var(--spot-x, 0px) var(--spot-y, 0px), ${spotlightColor}, transparent 40%)` }}
             />
             <div className="glass-hl pointer-events-none absolute inset-0 rounded-[inherit]" />
             {children}
@@ -311,7 +305,7 @@ const PersonTag = ({ name, verb = 'Added' }) => (isPerson(name) ? (
 ) : null);
 
 const Button = ({ className, variant = "default", size = "default", ...props }) => {
-    const baseStyle = "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-neutral-950 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 disabled:pointer-events-none disabled:opacity-50";
+    const baseStyle = "press inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-neutral-950 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 disabled:pointer-events-none disabled:opacity-50";
     const variants = {
         default: "bg-white text-neutral-950 hover:bg-neutral-200 shadow-lg",
         outline: "border border-neutral-800 bg-neutral-950/50 hover:bg-neutral-800 hover:text-white backdrop-blur-sm",
@@ -351,7 +345,7 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
     };
 
     return (
-        <SpotlightCard spotlightColor={glowColor} className={`flex flex-col h-full bg-neutral-950/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl backdrop-blur-md group ${className}`}>
+        <SpotlightCard spotlightColor={glowColor} className={`glow-border flex flex-col h-full bg-neutral-950/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl backdrop-blur-md group ${className}`}>
             <div className="relative z-10 flex flex-col h-full">
                 <div className="mb-6 md:mb-8">
                     <div className="flex items-center gap-2 mb-3 opacity-80">
@@ -383,7 +377,7 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
                             <button
                                 onClick={() => onComplete(item)}
                                 aria-label="Mark as done"
-                                className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border border-neutral-600 hover:border-transparent flex items-center justify-center transition-all relative overflow-hidden bg-neutral-950"
+                                className="press mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border border-neutral-600 hover:border-transparent flex items-center justify-center transition-all relative overflow-hidden bg-neutral-950"
                             >
                                 <div className="absolute inset-0 opacity-0 group-hover/item:opacity-100 transition-opacity" style={{ backgroundColor: themeColor }} />
                                 <Icon name="check" size={12} className="opacity-0 group-hover/item:opacity-100 relative z-10 text-neutral-950" />
@@ -403,7 +397,8 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
                         </div>
                     ))}
                     {items.length === 0 && (
-                        <div className="text-xs text-neutral-600 text-center mt-2 py-6 lg:mt-12 lg:py-10 border border-dashed border-neutral-800/50 rounded-2xl">
+                        <div className="flex flex-col items-center gap-2 text-xs text-neutral-500 text-center mt-2 py-6 lg:mt-12 lg:py-10 border border-dashed border-neutral-800/60 rounded-2xl">
+                            <Icon name={iconName} size={18} style={{ color: themeColor }} className="empty-float opacity-70" />
                             Quiet orbit. No pending memories.
                         </div>
                     )}
@@ -504,9 +499,9 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
     };
 
     return (
-        <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
+        <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'lift bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
             <div className="flex items-center gap-3 relative">
-                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className={`flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent hover:border-indigo-400 hover:text-indigo-400/50'}`}>
+                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className={`press flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent hover:border-indigo-400 hover:text-indigo-400/50'}`}>
                     <Icon name="check" size={12} className="currentColor" />
                 </button>
                 {toggleConfirm && movie.watched && (
@@ -564,7 +559,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
     };
 
     return (
-        <div className="glass flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
+        <div className="glass lift flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                     <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.05)]">
@@ -859,6 +854,8 @@ export default function MemoryBook() {
     const [movies, setMovies] = useState([]);
     const [archivedItems, setArchivedItems] = useState([]);
     const [ideaVault, setIdeaVault] = useState([]);
+    const [treeDecorations, setTreeDecorations] = useState([]);
+    const showTree = isTreeSeason() || isPreview();
 
     const [isVaultOpen, setIsVaultOpen] = useState(false);
     const [sharedMenuFor, setSharedMenuFor] = useState(null); // vault idea whose category list is open
@@ -1018,8 +1015,11 @@ export default function MemoryBook() {
         }, handleLoadError);
         const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => b.createdAt - a.createdAt)), handleLoadError);
         const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
-        return () => { unsubAnk(); unsubAmy(); unsubMovies(); unsubShared(); unsubArchive(); unsubVault(); };
-    }, [user, unlocked, accessDenied]);
+        const unsubTree = showTree
+            ? onSnapshot(getColRef('treeDecorations'), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
+            : () => {};
+        return () => { unsubAnk(); unsubAmy(); unsubMovies(); unsubShared(); unsubArchive(); unsubVault(); unsubTree(); };
+    }, [user, unlocked, accessDenied, showTree]);
 
     const myName = isPerson(people?.[user?.uid]) ? people[user.uid] : null;
     const byMe = () => (myName ? { addedBy: myName } : {});
@@ -1035,6 +1035,23 @@ export default function MemoryBook() {
         tx.set(peopleRef, { ...current, [user.uid]: name });
         return true;
     });
+
+    // Takes several decorations off the tree in one batch, with one Undo that puts them all back.
+    const removeDecorations = (items) => {
+        if (!items.length) return;
+        const batch = writeBatch(db);
+        items.forEach(({ id }) => batch.delete(docRef('treeDecorations', id)));
+        const pending = batch.commit();
+        showToast(items.length === 1 ? 'Taken off the tree.' : `${items.length} decorations taken off.`, 'notice', {
+            label: 'Undo',
+            onClick: () => run(() => {
+                const undo = writeBatch(db);
+                items.forEach(({ id, ...data }) => undo.set(docRef('treeDecorations', id), data));
+                return undo.commit();
+            }),
+        });
+        return run(() => pending);
+    };
 
     const handleAddPersonal = (board, text) =>
         run(() => addDoc(getColRef(BOARD_COLLECTIONS[board]), { text, ...byMe(), date: new Date().toISOString(), createdAt: Date.now() }));
@@ -1105,6 +1122,7 @@ export default function MemoryBook() {
         try { await document.fonts.ready; } catch { /* fonts API unavailable, proceed anyway */ }
 
         try {
+            const { toPng } = await import('html-to-image'); // only needed when printing
             const dataUrl = await toPng(printCardRef.current, { pixelRatio: 3, backgroundColor: '#faf7f0' });
             printWin.document.open();
             printWin.document.write(`
@@ -1217,7 +1235,6 @@ export default function MemoryBook() {
     return (
         <div className="min-h-screen w-full bg-neutral-950 text-neutral-200 text-left overflow-x-hidden relative selection:bg-purple-500/30 selection:text-white" style={{ fontFamily: "'Outfit', sans-serif" }}>
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap');
         .font-serif { font-family: 'Playfair Display', serif !important; }
         .font-sans { font-family: 'Outfit', sans-serif !important; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
@@ -1273,12 +1290,55 @@ export default function MemoryBook() {
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .card-enter {
-          animation: card-enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+          animation: card-enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
         }
+
+        /* Micro-interactions: a little squish when pressed, a gentle lift on hover. */
+        .press:active { transform: scale(0.94); }
+        @media (hover: hover) and (pointer: fine) {
+          .lift:hover { transform: translateY(-2px); }
+        }
+
+        /* Gradient hairline that lights up around the big cards on hover (opacity only). */
+        .glow-border::before {
+          content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+          border-radius: inherit; padding: 1px;
+          background: linear-gradient(135deg, rgb(var(--c-purple-400) / 0.7), rgb(var(--c-cyan-400) / 0.3) 35%, transparent 55%, rgb(var(--c-amber-300) / 0.6));
+          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor; mask-composite: exclude;
+          opacity: 0; transition: opacity 0.6s ease;
+        }
+        .glow-border:hover::before, .glow-border:focus-within::before { opacity: 1; }
+
+        @keyframes hero-shimmer { to { background-position: 200% center; } }
+        .hero-shimmer { background-size: 200% auto; animation: hero-shimmer 9s linear infinite; }
+
+        @keyframes empty-float { 50% { transform: translateY(-4px); } }
+        .empty-float { animation: empty-float 4s ease-in-out infinite; }
+
+        /* December string of lights hanging under the nav. */
+        .garland {
+          position: absolute; left: 0; right: 0; top: 100%; height: 12px; pointer-events: none;
+          display: flex; justify-content: space-around; overflow: hidden;
+          border-top: 1px solid rgb(var(--c-neutral-700) / 0.5);
+        }
+        .garland span {
+          width: 5px; height: 8px; margin-top: 1px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+          background: var(--bulb); box-shadow: 0 0 6px 1px var(--bulb);
+          animation: bulb 2.4s ease-in-out infinite;
+        }
+        .garland span:nth-child(even) { margin-top: 3px; animation-delay: -1.2s; }
+        .garland span:nth-child(4n+1) { --bulb: #fbbf24; }
+        .garland span:nth-child(4n+2) { --bulb: #f87171; animation-duration: 3.1s; }
+        .garland span:nth-child(4n+3) { --bulb: #34d399; }
+        .garland span:nth-child(4n) { --bulb: #a78bfa; animation-duration: 2.8s; }
+        @keyframes bulb { 50% { opacity: 0.45; } }
+        @media (max-width: 640px) { .garland span:nth-child(3n) { display: none; } }
 
         /* Phones set to "Reduce motion": keep the sky still (also easier on the battery). */
         @media (prefers-reduced-motion: reduce) {
-          .bg-aurora, .bg-star-layer, .card-enter, .animate-in, .animate-pulse { animation: none !important; }
+          .bg-aurora, .bg-star-layer, .card-enter, .animate-in, .animate-pulse, .hero-shimmer, .empty-float, .garland span { animation: none !important; }
+          .press:active, .lift:hover { transform: none; }
           .meteor-shower { display: none; }
         }
 
@@ -1377,9 +1437,14 @@ export default function MemoryBook() {
             <>
             {/* Top Navigation */}
             <nav className="border-b border-white/5 bg-space/50 backdrop-blur-2xl sticky top-0 z-40">
+                {showTree && (
+                    <div className="garland" aria-hidden="true">
+                        {Array.from({ length: 36 }, (_, i) => <span key={i} />)}
+                    </div>
+                )}
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-neutral-800 to-neutral-900 border border-white/10 flex items-center justify-center shadow-inner">
+                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-purple-500/30 via-indigo-500/20 to-amber-400/20 border border-white/10 flex items-center justify-center shadow-[0_0_14px_rgb(var(--c-purple-500)/0.25)]">
                             <Icon name="sparkles" size={14} className="text-white" />
                         </div>
                         <span className="text-[10px] sm:text-[11px] leading-snug font-bold tracking-[0.15em] sm:tracking-[0.2em] text-neutral-300">{"ANK & AMY'S MEMORY BOOK"}</span>
@@ -1407,12 +1472,29 @@ export default function MemoryBook() {
                 <section className="flex flex-col max-w-4xl card-enter">
                     <TimeTogether startDate={START_DATE} />
                     <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-serif tracking-tight text-white leading-[1.1] mb-6 md:mb-8">
-                        Two people, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-400 to-indigo-400 animate-pulse">one unfolding universe.</span>
+                        Two people, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-400 to-indigo-400 hero-shimmer">one unfolding universe.</span>
                     </h1>
                     <p className="text-base sm:text-lg md:text-xl text-neutral-400 font-serif italic leading-relaxed border-l-[3px] border-purple-500/30 pl-4 sm:pl-6 py-1">
                         The sun dreams of tomorrow. The moon remembers yesterday.<br />Together, we build today.
                     </p>
                 </section>
+
+                {showTree && (
+                    <section className="card-enter">
+                        <SpotlightCard className="p-6 sm:p-10" spotlightColor="rgba(253, 230, 138, 0.08)">
+                            <Suspense fallback={<div className="min-h-[560px]" aria-hidden="true" />}>
+                                <DecorateTree
+                                    items={treeDecorations}
+                                    myName={myName}
+                                    Tag={PersonTag}
+                                    onAdd={(data) => run(() => addDoc(getColRef('treeDecorations'), { ...data, ...byMe(), createdAt: Date.now() }))}
+                                    onRemove={removeDecorations}
+                                    onMove={(id, pos) => run(() => updateDoc(docRef('treeDecorations', id), pos))}
+                                />
+                            </Suspense>
+                        </SpotlightCard>
+                    </section>
+                )}
 
                 {/* 3-Column Board Layout */}
                 <section className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr_1fr] gap-6 lg:gap-8 items-stretch">
@@ -1429,7 +1511,7 @@ export default function MemoryBook() {
                         onEdit={(itemId, text) => run(() => updateDoc(docRef('ankItems', itemId), { text }))}
                     />
 
-                    <SpotlightCard spotlightColor="rgba(45, 212, 191, 0.1)" className="order-1 lg:order-2 bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-4 sm:p-8 lg:p-10 flex flex-col relative shadow-2xl backdrop-blur-xl">
+                    <SpotlightCard spotlightColor="rgba(45, 212, 191, 0.1)" className="glow-border order-1 lg:order-2 bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-4 sm:p-8 lg:p-10 flex flex-col relative shadow-2xl backdrop-blur-xl">
                         <div className="relative z-10 flex flex-col h-full">
                             <div className="mb-5 sm:mb-8 mt-2 sm:mt-0 text-center">
                                 <h2 className="text-3xl lg:text-4xl font-serif text-white tracking-tight">Where our orbits meet.</h2>
@@ -1464,7 +1546,7 @@ export default function MemoryBook() {
                 </section>
 
                 {/* Movies Vault */}
-                <SpotlightCard spotlightColor="rgba(99, 102, 241, 0.1)" className="bg-neutral-950/60 border border-neutral-800/80 rounded-3xl p-5 sm:p-6 lg:p-10 backdrop-blur-md">
+                <SpotlightCard spotlightColor="rgba(99, 102, 241, 0.1)" className="glow-border bg-neutral-950/60 border border-neutral-800/80 rounded-3xl p-5 sm:p-6 lg:p-10 backdrop-blur-md">
                     <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between mb-6 md:mb-10 gap-5 md:gap-6">
                         <div>
                             <div className="flex items-center gap-2 mb-3">
@@ -1494,7 +1576,12 @@ export default function MemoryBook() {
                                 onUpdate={(id, updates) => run(() => updateDoc(docRef('movies', id), withNoteAuthor(updates)))}
                             />
                         ))}
-                        {movies.length === 0 && <div className="col-span-full text-sm text-neutral-500 italic text-center py-12 border border-dashed border-neutral-800/50 rounded-2xl">The cinematic universe is empty.</div>}
+                        {movies.length === 0 && (
+                            <div className="col-span-full flex flex-col items-center gap-3 text-sm text-neutral-500 italic text-center py-12 border border-dashed border-neutral-800/60 rounded-2xl">
+                                <Icon name="film" size={22} className="text-indigo-400/70 empty-float" />
+                                The cinematic universe is empty.
+                            </div>
+                        )}
                     </div>
                 </SpotlightCard>
 
@@ -1502,6 +1589,12 @@ export default function MemoryBook() {
                 <section className="bg-transparent relative">
                     <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 md:mb-8 gap-5 md:gap-6 md:pb-6">
                         <div>
+                            <div className="flex items-center gap-2 mb-3">
+                                <div className="p-1.5 rounded-md bg-amber-400/10 border border-amber-400/20">
+                                    <Icon name="star" size={14} className="text-amber-300" />
+                                </div>
+                                <span className="text-[10px] tracking-[0.2em] font-bold text-amber-300 uppercase">HALL OF FAME</span>
+                            </div>
                             <h2 className="text-4xl lg:text-5xl font-serif text-white tracking-tight">
                                 Our Constellations.
                             </h2>
@@ -1551,7 +1644,8 @@ export default function MemoryBook() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 md:gap-y-10">
                         {Object.keys(groupedArchive).length === 0 ? (
-                            <div className="glass col-span-full text-center py-20 text-neutral-500 border border-dashed border-neutral-800/50 rounded-3xl bg-neutral-900/20 backdrop-blur-sm">
+                            <div className="glass col-span-full flex flex-col items-center gap-3 text-center py-20 text-neutral-500 border border-dashed border-neutral-800/60 rounded-3xl bg-neutral-900/20 backdrop-blur-sm">
+                                <Icon name={archivedItems.length === 0 ? 'sparkles' : 'search'} size={22} className="text-accent/70 empty-float" />
                                 {archivedItems.length === 0 ? "The sky is waiting for its first star." : "No memories found matching your search."}
                             </div>
                         ) : (

@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 
 // Safely loading specific Firebase configuration
 const defaultConfig = {
@@ -20,7 +20,8 @@ try {
 
 const app = initializeApp(fbConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Keep a copy of the data on this device, so lists show instantly on the next visit and then update live.
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 export const appId = typeof __app_id !== 'undefined' ? __app_id : 'ank-and-amy-app';
 
 export const START_DATE = '2026-08-03T22:00:00';
@@ -35,6 +36,10 @@ export const XMAS_OPENED_KEY = 'xmas_opened'; // after the first unwrap, the hom
 export const isPreview = () => new URLSearchParams(window.location.search).has('preview');
 export const isChristmasOpen = () => isPreview() || Date.now() >= CHRISTMAS_DAY.getTime();
 export const isSantaFlying = () => isPreview() || (isChristmasOpen() && Date.now() < SANTA_UNTIL.getTime());
+
+// Home-page decorate-together tree: up from 1 to 25 December (gone on the 26th). Separate from the /christmas surprise.
+export const isTreeSeason = (now = new Date()) => now.getMonth() === 11 && now.getDate() <= 25;
+console.assert(isTreeSeason(new Date(2026, 11, 1)) && isTreeSeason(new Date(2026, 11, 25, 23)) && !isTreeSeason(new Date(2026, 11, 26)) && !isTreeSeason(new Date(2026, 10, 30)), 'tree season');
 
 export const isSessionActive = () => {
     try {
