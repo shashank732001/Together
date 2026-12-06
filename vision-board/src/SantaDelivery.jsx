@@ -23,43 +23,96 @@ export const GiftBox = ({ size = 96, className = '' }) => (
     </svg>
 );
 
-const FlyingReindeer = ({ x, lead }) => (
-    <g stroke="#6b4423" strokeWidth="2.5" strokeLinecap="round" fill="#8b5a2b">
-        <ellipse cx={x} cy="52" rx="20" ry="8" stroke="none" />
-        <path d={`M${x + 12} 48 L${x + 23} 35 L${x + 28} 38 L${x + 19} 53 Z`} stroke="none" />
-        <ellipse cx={x + 30} cy="34" rx="7" ry="4.5" stroke="none" />
-        <path d={`M${x + 25} 31 l-3 -10 M${x + 23.5} 26 l-5 -2 M${x + 29} 30 l2 -10 M${x + 30} 25 l5 -3`} fill="none" />
-        <path d={`M${x + 12} 58 l9 7 M${x + 8} 59 l11 3 M${x - 13} 56 l-11 6 M${x - 9} 58 l-8 9`} fill="none" />
-        <path d={`M${x - 19} 49 l-5 -4`} fill="none" />
-        {lead && <circle cx={x + 37} cy="35" r="2.8" fill="#ef4444" stroke="none" className="glow-nose" />}
+// Gallop frames for one reindeer, each leg [shoulder/hip, knee/hock, hoof] in its own coordinates (body centre 0,0,
+// facing right): 0 stretched out in flight, 1 forelegs folding, 2 gathered under the body, 3 forelegs reaching.
+const GALLOP = [
+    [[11, 2, 20, 8, 30, 9], [8, 3, 16, 10, 26, 13], [-15, 1, -25, 7, -35, 7], [-12, 2, -22, 10, -32, 12]],
+    [[11, 2, 19, 10, 13, 17], [8, 3, 15, 12, 8, 18], [-15, 1, -22, 10, -30, 15], [-12, 2, -17, 11, -24, 18]],
+    [[11, 2, 13, 11, 6, 17], [8, 3, 9, 12, 2, 18], [-15, 1, -8, 9, -12, 18], [-12, 2, -4, 10, -7, 19]],
+    [[11, 2, 18, 11, 25, 18], [8, 3, 13, 12, 19, 20], [-15, 1, -16, 11, -24, 17], [-12, 2, -11, 12, -18, 19]],
+];
+// Upper legs (forearm, thigh) are drawn thicker than the slender cannons below them.
+const legs = (pose, upper) => pose.map(([a, b, c, d, e, f]) => (upper ? `M${a} ${b}L${c} ${d}` : `M${c} ${d}L${e} ${f}`)).join('');
+const DEER_BODY = 'M-17 -7C-9 -9.5 1 -9.5 8 -8.5C12 -10.5 17 -15 21 -20L18.5 -24.5L23 -21C27 -21.5 31 -20 34 -18.2C35.2 -17.4 34.6 -15.8 33 -15.8C30 -15.6 27 -15.4 24.5 -14.2C20 -10.5 16.5 -6 14.5 -1.5C14 3 12 7 7 7.5C2 8 -3 5.5 -8 3.5C-12 5 -16 6 -19 3.5C-22 1 -21.5 -4.5 -19 -6.5C-21 -7 -22.5 -8.5 -22 -9.8C-20.5 -9.8 -18.5 -8.2 -17 -7Z';
+const DEER_ANTLERS = 'M22 -21C20 -27 16 -31 10 -33M19 -27L21 -32.5M15.5 -30.5L16.5 -35.5M24 -21C25 -28 22.5 -33 17.5 -36M23.6 -27.5L28 -31M21.5 -31.5L23.5 -37';
+const DEER_RIM = 'M-17 -7C-9 -9.5 1 -9.5 8 -8.5C12 -10.5 17 -15 21 -20M23 -21C27 -21.5 31 -20 34 -18.2';
+
+// A pair running two abreast: the far one half a stride behind, a little higher and in shadow. Each deer's legs are
+// four gallop frames, shown in turn by a stepped opacity animation (frame by frame, no tweening).
+const ReindeerPair = ({ x, y, delay, lead }) => (
+    <g className="sd-bob" style={{ '--d': delay }}>
+        {[[x + 6, y - 4, 0.45, 2], [x, y, 1, 0]].map(([dx, dy, rim, shift], n) => (
+            <g key={n} transform={`translate(${dx} ${dy})`} opacity={n ? 1 : 0.75}>
+                {GALLOP.map((pose, k) => (
+                    <g key={k} className={`sd-leg sd-l${k}`} style={{ '--k': (k + shift) % 4 }} stroke="url(#sdFill)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={legs(pose, 1)} strokeWidth="2.6" />
+                        <path d={legs(pose)} strokeWidth="1.3" />
+                    </g>
+                ))}
+                <path d={DEER_BODY} fill="url(#sdFill)" />
+                <path d={DEER_ANTLERS} stroke="url(#sdFill)" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+                <path d={DEER_RIM} stroke="#ffd98e" strokeWidth=".75" fill="none" strokeLinecap="round" opacity={rim} />
+            </g>
+        ))}
+        {lead && <>
+            <circle className="sd-halo" cx={x + 34.2} cy={y - 17.2} r="4.5" fill="#ff5a4e" />
+            <circle cx={x + 34.2} cy={y - 17.2} r="1.6" fill="#ff6b5e" />
+        </>}
     </g>
 );
 
-// Faces right. The sleigh (where the gift drops from) sits at x≈80 of the 300-wide drawing.
+// Santa crossing the night sky in silhouette, lit along the top edges by the moon: four reindeer two abreast, the lead
+// one's nose glowing, reins to a classic scrolled sleigh with Santa and his sack. Faces right. The present drops from
+// the sleigh floor at x≈60, y≈71 of the 300×100 drawing. All motion is CSS in the drawing itself, so it also runs where
+// the sleigh is used small (the Christmas page), and stops under prefers-reduced-motion.
 export const SantaSleigh = ({ width = 300 }) => (
     <svg width={width} height={width / 3} viewBox="0 0 300 100" aria-hidden="true" style={{ overflow: 'visible' }}>
         <defs>
-            <linearGradient id="sleighBody" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#ef4444" />
-                <stop offset="1" stopColor="#991b1b" />
+            <linearGradient id="sdFill" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="88">
+                <stop offset="0" stopColor="#34416b" />
+                <stop offset="1" stopColor="#0c1224" />
             </linearGradient>
         </defs>
-        <path d="M96 40 Q150 30 212 46" stroke="#fbbf24" strokeWidth="1.2" fill="none" />
-        <path d="M212 46 L262 46" stroke="#fbbf24" strokeWidth="1.2" fill="none" />
-        <FlyingReindeer x={210} />
-        <FlyingReindeer x={262} lead />
-        <circle cx="48" cy="34" r="14" fill="#a16207" />
-        <path d="M40 22 Q48 16 56 22" stroke="#713f12" strokeWidth="2" fill="none" />
-        <circle cx="76" cy="38" r="15" fill="#dc2626" />
-        <circle cx="86" cy="24" r="7" fill="#f6c9a4" />
-        <ellipse cx="88" cy="33" rx="7" ry="8" fill="#fff" />
-        <path d="M78 20 Q85 4 99 12 L93 20 Z" fill="#dc2626" />
-        <rect x="77" y="18" width="17" height="4" rx="2" fill="#fff" />
-        <circle cx="99" cy="12" r="3" fill="#fff" />
-        <path d="M26 46 L120 46 Q132 46 130 60 Q127 76 106 76 L46 76 Q26 76 26 58 Z" fill="url(#sleighBody)" />
-        <path d="M26 50 L128 50" stroke="#fbbf24" strokeWidth="2" />
-        <path d="M18 86 L126 86 Q142 86 140 72" stroke="#fbbf24" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d="M50 76 L50 86 M104 76 L104 86" stroke="#fbbf24" strokeWidth="2.5" />
+        <style>{`
+            .sd-leg { opacity: 0; animation: sd-frame .52s steps(1, end) infinite; animation-delay: calc(var(--d) + var(--k) * .13s - .52s); }
+            .sd-l0 { opacity: 1; }
+            @keyframes sd-frame { 0% { opacity: 1 } 25%, 100% { opacity: 0 } }
+            .sd-bob { animation: sd-bob .52s steps(1, end) infinite; animation-delay: var(--d); }
+            @keyframes sd-bob { 0% { transform: translateY(-1.4px) } 25% { transform: translateY(-.3px) } 50% { transform: translateY(1px) } 75% { transform: translateY(0) } }
+            .sd-halo { opacity: .25; animation: sd-glow 1.1s ease-in-out infinite alternate; }
+            @keyframes sd-glow { to { opacity: .07 } }
+            .sd-sleigh { transform-origin: 106px 58px; animation: sd-sway 1.56s ease-in-out infinite alternate; }
+            .sd-reins { transform-origin: 249px 39px; animation: sd-sway 1.56s ease-in-out infinite alternate; }
+            @keyframes sd-sway { from { transform: rotate(-1.1deg) translateY(-.4px) } to { transform: rotate(.9deg) translateY(.8px) } }
+            .sd-dust { opacity: 0; transform-box: fill-box; transform-origin: center; animation: sd-dust 1.3s ease-out infinite; }
+            @keyframes sd-dust { 0% { opacity: 0; transform: none } 12% { opacity: .9 } 100% { opacity: 0; transform: translate(-34px, 7px) scale(.35) } }
+            @media (prefers-reduced-motion: reduce) { .sd-leg, .sd-bob, .sd-halo, .sd-sleigh, .sd-reins, .sd-dust { animation: none !important; } }
+        `}</style>
+        {[[14, 79, 1.2], [20, 82.5, .8], [9, 76.5, 1], [26, 80, .7], [16, 85, .9], [31, 83, 1.1]].map(([cx, cy, r], i) => (
+            <circle key={i} className="sd-dust" cx={cx} cy={cy} r={r} fill="#fff4cf" style={{ animationDelay: `${(-i * 0.217).toFixed(3)}s` }} />
+        ))}
+        <g className="sd-reins" stroke="#ffd98e" strokeWidth=".6" fill="none" opacity=".6">
+            <path d="M81 43C112 54 145 50 172 45M81 43C130 49 192 44 249 39" />
+            <path d="M103 57C126 62 150 57 173 52M182 50C206 52 226 48 250 46" />
+        </g>
+        <ReindeerPair x={166} y={52} delay="-.2s" />
+        <ReindeerPair x={242} y={47} delay="0s" lead />
+        <g className="sd-sleigh" fill="url(#sdFill)">
+            <path d="M20 57C17 47 21 39 30 38C32 34.5 36 33 38 35C40 33.5 43 35 41.5 37.5C47 40 48.5 50 47 57Z" />
+            <path d="M47 57C45 48 47 41 53 38C56 36.5 57 35 56.8 32C56.6 29.5 58 27.5 61.5 27.3C64.5 27.2 66.5 28.5 66.8 30.5L68 31.6L67 32.4C69 34 71.5 36.5 71 40C73.5 44 75 50 75 57Z" />
+            <path d="M56.5 29.5C56.5 24 60.5 21 65 23.5C66.5 24.5 67.3 26 67.5 28C64 27 60.5 26.6 56.5 29.5ZM58 23.2C54 21.5 50 22 47.5 24.5C50.5 23.8 54 24.5 57 26Z" />
+            <circle cx="47.2" cy="24.8" r="1.9" />
+            <path d="M62 39L68 45L79 43" stroke="url(#sdFill)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <circle cx="79.6" cy="43" r="2.1" />
+            <path d="M16 36C13 46 14 62 26 70L78 70C90 70 96 62 98 52C99 46 102 42 107 42C111 42 112 47 108 48C104 49 104 53 102 56C98 58 90 58 82 57L44 57C34 57 28 48 26 38C25 35 20 33 16 36Z" />
+            <path d="M16 36C12 33 8 36 10 39C11 41 14 40 13 38M24 70L25 80M74 70L75 80M10 80C5 80 5 75 9 76M10 80L94 80C108 80 114 72 110 64C108 60 102 61 104 66" stroke="url(#sdFill)" strokeWidth="2" strokeLinecap="round" fill="none" />
+            <g stroke="#ffd98e" strokeWidth=".75" fill="none" strokeLinecap="round">
+                <path d="M10 39C8 36 12 33 16 36C20 33 25 35 26 38M44 57L82 57C90 58 98 58 102 56M98 52C99 46 102 42 107 42C111 42 112 47 108 48" opacity=".85" />
+                <path d="M30 62C45 66 70 66 88 60" opacity=".35" />
+                <path d="M10 80L94 80C108 80 114 72 110 64" opacity=".5" />
+                <path d="M20 50C19 43 23 38.5 30 38C32 34.5 36 33 38 35M47 46C47 42 50 39.5 53 38C56 36.5 57 35 56.8 32M56.5 29.5C56.5 24 60.5 21 65 23.5C66.5 24.5 67.3 26 67.5 28M47.5 24.5C50 22 54 21.5 58 23.2M68 43.3L78.5 41.4" opacity=".7" />
+            </g>
+        </g>
     </svg>
 );
 
@@ -130,72 +183,122 @@ export const Snow = () => {
 };
 
 const wasOpened = () => { try { return localStorage.getItem(XMAS_OPENED_KEY) === '1'; } catch { return false; } };
-const canFlyPaths = () => typeof CSS !== 'undefined' && CSS.supports?.('offset-path', "path('M0 0 L1 1')");
 
-// Santa swoops in on a curve, hovers mid-screen to drop the present, then flies off the top-right.
-// The present lands in a fixed spot (it stays put while scrolling) until she opens it.
+// A flight seen from the ground. Santa appears small, high and hazy in the distance on the left, glides in on a long,
+// gentle descending curve, gathering speed and growing as he comes nearer, levels off over the middle (nearest) where
+// the present drops, then climbs away to the top right, shrinking and fading into the distance. He keeps one heading
+// (right) the whole way: the drawing is a side view, so it is never mirrored. Keyframed position/scale, joined by a
+// smooth Hermite spline, sampled into transform/opacity keyframes so phones run it on the compositor.
+export const flightPlan = (W, H, santaW) => {
+    const far = santaW * 0.2; // more than half the far-away sleigh's width: starts and ends fully off-screen
+    const top = H * 0.07, D = Math.min(H * 0.2, W * 0.3); // how far he descends: shallow on a narrow phone
+    // [time 0..1, x, y, scale]
+    const K = [
+        [0, -far, top, 0.3],
+        [0.27, W * 0.21, top + D * 0.45, 0.55],
+        [0.5, W * 0.5, top + D, 1], // over the middle, nearest and level: the drop
+        [0.73, W * 0.79, top + D * 0.5, 0.62],
+        [1, W + far, top - D * 0.3, 0.28],
+    ];
+    // Horizontal speed at each key relative to the plain spline: eases in from the distance, eases off over the
+    // drop, pulls away again, then settles as he recedes (sums kept near 2x the segment's mean: no mid-segment surges).
+    const pace = [0.45, 1.2, 0.72, 1.1, 0.95];
+    // Velocity at each key: central difference, zero on any axis where the key is a turning point (no overshoot).
+    const V = K.map((k, i) => {
+        const a = K[Math.max(i - 1, 0)], b = K[Math.min(i + 1, K.length - 1)];
+        return [1, 2, 3].map((j) => ((k[j] - a[j]) * (b[j] - k[j]) <= 0 && i > 0 && i < K.length - 1 ? 0 : (b[j] - a[j]) / (b[0] - a[0])) * (j === 1 ? pace[i] : 1));
+    });
+    const at = (t) => {
+        let i = 0;
+        while (i < K.length - 2 && t > K[i + 1][0]) i++;
+        const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h, u2 = u * u, u3 = u2 * u;
+        return [1, 2, 3].map((j, n) => (2 * u3 - 3 * u2 + 1) * K[i][j] + (u3 - 2 * u2 + u) * h * V[i][n] + (-2 * u3 + 3 * u2) * K[i + 1][j] + (u3 - u2) * h * V[i + 1][n]);
+    };
+    const N = 120, pts = Array.from({ length: N + 1 }, (_, i) => at(i / N));
+    const avg = (a, i, r) => { let s = 0, n = 0; for (let j = i - r; j <= i + r; j++) if (j >= 0 && j <= N) { s += a[j]; n++; } return s / n; };
+    // Bank: the nose follows the path a little ahead of where he is (so the roll leads the curve), eased, at most 10°.
+    const head = pts.map((_, i) => { const a = pts[Math.min(i + 2, N - 1)], b = pts[Math.min(i + 4, N)]; return (Math.atan2(b[1] - a[1], Math.max(b[0] - a[0], 1)) * 180) / Math.PI; });
+    const tilt = head.map((_, i) => 9 * Math.tanh((avg(head, i, 10) * 0.45 + Math.sin((i / N) * Math.PI * 3) * 1.2) / 9));
+    const frames = pts.map(([x, y, s], i) => {
+        const u = i / N;
+        // Haze: far away he is fainter; fades in at the start and out at the end.
+        const opacity = Math.min(1, u / 0.05, (1 - u) / 0.14) * (0.45 + 0.55 * Math.min(1, (s - 0.28) / 0.5));
+        return { offset: u, opacity: +Math.max(0, opacity).toFixed(3), transform: `translate(${(x - santaW / 2).toFixed(1)}px, ${(y - santaW / 6).toFixed(1)}px) rotate(${tilt[i].toFixed(2)}deg) scale(${s.toFixed(3)})` };
+    });
+    const dropAt = K[2][0], [x, y, s] = at(dropAt), r = (tilt[Math.round(dropAt * N)] * Math.PI) / 180;
+    // The sleigh sits at x≈60 of the 300-wide drawing, its floor at y≈71 of 100: release from there.
+    const ox = ((60 - 150) / 300) * santaW * s, oy = ((71 - 50) / 100) * (santaW / 3) * s;
+    const drop = { x: x + ox * Math.cos(r) - oy * Math.sin(r), y: y + ox * Math.sin(r) + oy * Math.cos(r), scale: s, vx: 1 };
+    return { frames, duration: 7000, dropAt, drop };
+};
+{
+    const p = flightPlan(375, 812, 188), q = flightPlan(1440, 900, 380);
+    const xs = (f) => f.frames.map((k) => +k.transform.match(/translate\(([^p]+)/)[1]);
+    const ok = (f) => f.frames.length === 121 && xs(f).every((x, i, a) => !i || x > a[i - 1]) // always moving right && !f.frames.some((k) => k.transform.includes('NaN')) && f.drop.x > 0 && f.drop.y > 0
+        && f.frames.every((k) => [...k.transform.matchAll(/scale\(([^,)]+)/g)].every((m) => +m[1] > 0)) // never mirrored
+        && f.frames.every((k) => Math.abs(+k.transform.match(/rotate\(([^d]+)/)[1]) <= 10);
+    console.assert(ok(p) && ok(q) && p.frames[0].opacity === 0 && q.drop.vx === 1, 'santa flight plan');
+}
+
+// Santa flies through the sky, drops the present as he passes over the middle and climbs away; it lands in a fixed spot until she opens it.
 export default function SantaDelivery() {
     const santaRef = useRef(null);
-    const bobRef = useRef(null);
     const giftRef = useRef(null);
     const dropFrom = useRef(null);
     const [phase, setPhase] = useState('flying'); // flying → dropping → landed
     const [santaGone, setSantaGone] = useState(false);
     const [opened] = useState(wasOpened);
     const visible = isSantaFlying();
-    const [santaW] = useState(() => Math.min(300, Math.round(window.innerWidth * 0.62)));
+    // Full size (only when nearest, over the middle): half a phone's width, 380px on a laptop.
+    const [santaW] = useState(() => Math.round(Math.min(380, Math.max(170, window.innerWidth * 0.5))));
 
     useEffect(() => {
         if (!visible) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !canFlyPaths()) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             setSantaGone(true);
             setPhase('landed');
             return;
         }
         const el = santaRef.current;
-        const W = window.innerWidth, H = window.innerHeight;
-        const cx = Math.round(W / 2), cy = Math.round(Math.min(H * 0.28, 260));
-        // Horizontal tangent at the hover point so he arrives and leaves level.
-        const pathIn = `path('M ${-santaW} ${Math.round(H * 0.08)} C ${Math.round(W * 0.1)} ${Math.round(H * 0.5)} ${Math.round(cx - W * 0.28)} ${cy} ${cx} ${cy}')`;
-        const pathOut = `path('M ${cx} ${cy} C ${Math.round(cx + W * 0.25)} ${cy} ${Math.round(W * 0.82)} ${Math.round(-H * 0.02)} ${W + santaW + 240} -80')`;
-        dropFrom.current = { x: cx - santaW * 0.23, y: cy + santaW * 0.08 };
-
-        let alive = true;
-        const anims = [];
-        const run = (a) => { anims.push(a); return a.finished; };
-        (async () => {
-            try {
-                el.style.offsetPath = pathIn;
-                el.style.visibility = 'visible';
-                await run(el.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { duration: 4200, easing: 'cubic-bezier(.25,.1,.3,1)', fill: 'forwards' }));
-                if (!alive) return;
-                setPhase('dropping');
-                await run(bobRef.current.animate(
-                    [{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(2px)' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }],
-                    { duration: 2000, easing: 'ease-in-out' },
-                ));
-                if (!alive) return;
-                el.style.offsetPath = pathOut;
-                await run(el.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { duration: 3400, easing: 'cubic-bezier(.55,0,.75,.5)', fill: 'forwards' }));
-                if (alive) setSantaGone(true);
-            } catch { /* cancelled on unmount */ }
-        })();
-        return () => { alive = false; anims.forEach((a) => a.cancel()); };
+        const { frames, duration, dropAt, drop } = flightPlan(window.innerWidth, window.innerHeight, santaW);
+        dropFrom.current = drop;
+        let anim, sway;
+        // A short pause first, so he isn't halfway across before a phone has finished drawing the page.
+        const start = setTimeout(() => {
+            el.style.visibility = 'visible';
+            anim = el.animate(frames, { duration, easing: 'linear', fill: 'both' }); // the speed profile is in the keyframes
+            // The whole team rides the air a little, pivoting near the lead reindeer (the sleigh's own lag is in the drawing).
+            sway = el.firstElementChild.animate([
+                { transform: 'translateY(0) rotate(-.6deg)' },
+                { transform: 'translateY(1.5px) rotate(.5deg)' },
+            ], { duration: 1300, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+            anim.finished.then(() => setSantaGone(true), () => {});
+            // Timed from when the animation really starts, so the present leaves the sleigh even if a phone was slow to begin.
+            anim.ready.then(() => { dropTimer = setTimeout(() => setPhase('dropping'), duration * dropAt); }, () => {});
+        }, 800);
+        let dropTimer;
+        return () => { clearTimeout(start); clearTimeout(dropTimer); anim?.cancel(); sway?.cancel(); };
     }, [visible, santaW]);
 
-    // Drop the present from the sleigh to wherever it rests.
+    // Drop the present from the sleigh: it keeps a little of his forward momentum, falls under gravity with a
+    // tumble, grows as it comes towards us, then lands with a squash and a small bounce.
     useLayoutEffect(() => {
         if (phase !== 'dropping' || !giftRef.current || !dropFrom.current) return;
-        const r = giftRef.current.getBoundingClientRect();
-        const dx = dropFrom.current.x - (r.left + r.width / 2), dy = dropFrom.current.y - (r.top + r.height / 2);
+        const r = giftRef.current.getBoundingClientRect(), d = dropFrom.current;
+        const dx = d.x - (r.left + r.width / 2), dy = d.y - (r.top + r.height / 2);
+        const s0 = Math.min(0.7, Math.max(0.25, (santaW * d.scale * 0.18) / r.width)), fall = 0.7;
+        const frames = Array.from({ length: 15 }, (_, i) => {
+            const u = i / 14, x = dx * (1 - u) ** 2 + Math.sin(u * Math.PI * 2) * 6 * (1 - u), y = dy * (1 - u * u);
+            return { offset: u * fall, opacity: Math.min(1, u * 5), transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-25 * d.vx * (1 - u) + 8 * u).toFixed(1)}deg) scale(${(s0 + (1 - s0) * u).toFixed(3)})` };
+        });
         giftRef.current.animate([
-            { transform: `translate(${dx}px, ${dy}px) scale(.3) rotate(-30deg)`, opacity: 0 },
-            { opacity: 1, offset: 0.08 },
-            { transform: 'translate(0, 0) scale(1.06) rotate(8deg)', offset: 0.72 },
-            { transform: 'translate(0, -18px) scale(1) rotate(-4deg)', offset: 0.86 },
+            ...frames,
+            { offset: 0.76, transform: 'translate(0, 4px) rotate(4deg) scale(1.12, .86)' },
+            { offset: 0.87, transform: 'translate(0, -14px) rotate(-3deg) scale(.97, 1.04)', easing: 'ease-in' },
+            { offset: 0.95, transform: 'translate(0, 1px) scale(1.03, .97)' },
             { transform: 'none', opacity: 1 },
-        ], { duration: 1400, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'backwards' });
-    }, [phase]);
+        ], { duration: 1500, fill: 'backwards' });
+    }, [phase, santaW]);
 
     if (!visible) return null;
     const showGift = phase !== 'flying';
@@ -207,27 +310,18 @@ export default function SantaDelivery() {
                 @keyframes gift-wiggle { 0%,84%,100% { transform: rotate(0) } 88% { transform: rotate(-8deg) } 92% { transform: rotate(7deg) } 96% { transform: rotate(-3deg) } }
                 @keyframes open-me { 0%,100% { opacity: .55; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-3px) } }
                 @keyframes gift-fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
-                @keyframes glow-nose { 0%,100% { opacity: 1 } 50% { opacity: .4 } }
-                @keyframes sparkle-trail { 0% { opacity: .9 } 100% { opacity: 0; transform: translateX(-40px) scale(.4) } }
-                .glow-nose { animation: glow-nose 1s infinite; filter: drop-shadow(0 0 4px #ef4444); }
                 .gift-wiggle { animation: gift-wiggle 3.6s ease-in-out infinite; }
                 .open-me { animation: open-me 2.2s ease-in-out infinite; }
-                .santa-trail { position:absolute; right:78%; top:62%; width:140px; height:2px; border-radius:2px;
-                    background:linear-gradient(90deg,transparent,rgba(253,230,138,.9)); filter:blur(.5px); }
-                .santa-trail i { position:absolute; width:3px; height:3px; border-radius:50%; background:#fde68a; box-shadow:0 0 6px #fde68a; animation: sparkle-trail 1.2s linear infinite; }
             `}</style>
 
             {!santaGone && (
                 <div
                     ref={santaRef}
                     className="fixed left-0 top-0 z-[35] pointer-events-none"
-                    style={{ visibility: 'hidden', offsetAnchor: 'center', offsetRotate: 'auto', willChange: 'transform, offset-distance' }}
+                    style={{ visibility: 'hidden', willChange: 'transform' }}
                     aria-hidden="true"
                 >
-                    <div ref={bobRef} className="relative">
-                        <div className="santa-trail">
-                            {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ left: `${i * 26}px`, top: `${(i % 2) * 5 - 2}px`, animationDelay: `${i * 0.22}s` }} />)}
-                        </div>
+                    <div style={{ transformOrigin: '88% 40%' }}>
                         <SantaSleigh width={santaW} />
                     </div>
                 </div>
