@@ -41,6 +41,15 @@ export const isSantaFlying = () => isPreview() || (isChristmasOpen() && Date.now
 export const isTreeSeason = (now = new Date()) => now.getMonth() === 11 && now.getDate() <= 25;
 console.assert(isTreeSeason(new Date(2026, 11, 1)) && isTreeSeason(new Date(2026, 11, 25, 23)) && !isTreeSeason(new Date(2026, 11, 26)) && !isTreeSeason(new Date(2026, 10, 30)), 'tree season');
 
+// Phones: iPhones play web audio on the "ambient" channel, which the ring/silent switch mutes, so it seemed
+// to work only on laptops. "playback" (Safari 17+) plays it like a video. Call inside a tap; older browsers ignore it.
+export const newAudioContext = () => {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume?.(); // phones can start it suspended even inside a tap
+    return ctx;
+};
+
 export const isSessionActive = () => {
     try {
         return Date.now() - Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0) < INACTIVITY_LIMIT_MS;

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { X, Music, VolumeX } from 'lucide-react';
 import { collection, getDocs } from 'firebase/firestore';
-import { auth, db, appId, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
+import { auth, db, appId, newAudioContext, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
 import { GiftBox, SantaSleigh, Snow } from './SantaDelivery';
 import { TreeBase, Present, halfWidthAt, starPoints } from './treeArt';
 import { Shape, LABELS } from './treeDecorations';
@@ -19,7 +19,7 @@ const LOOP_BEATS = MELODY.reduce((s, n) => s + n.beats, 0);
 console.assert(LOOP_BEATS === BASS_LINE.length * 4, 'Jingle Bells melody must fill every bar');
 
 function startMusicBox() {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = newAudioContext();
     const master = ctx.createGain();
     master.gain.value = 0.18;
     master.connect(ctx.destination);
