@@ -676,7 +676,7 @@ const CosmicBackground = () => {
     return (
         <div className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[color:var(--sky-1)] via-[color:var(--sky-2)] to-[color:var(--sky-3)] overflow-hidden">
             {/* Deep space aurora drift */}
-            <div className="absolute -inset-[100%] bg-aurora opacity-50 mix-blend-screen" />
+            <div className="absolute -inset-10 bg-aurora opacity-60" />
 
             {/* Base static stars to prevent empty sky */}
             <div className="bg-star-layer bg-layer-base opacity-40" />
@@ -1249,10 +1249,6 @@ export default function MemoryBook() {
         }
 
         /* Aceternity Style Background Animations */
-        @keyframes star-rotate {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
 
         /* Real atmospheric twinkling is erratic, not a smooth sine wave */
         @keyframes twinkle-1 {
@@ -1342,18 +1338,19 @@ export default function MemoryBook() {
           .meteor-shower { display: none; }
         }
 
+        html:not([data-theme="light"]) .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
         .bg-aurora {
           background-image: 
-            radial-gradient(ellipse at 80% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
-            radial-gradient(ellipse at 20% 100%, rgba(45, 212, 191, 0.1) 0%, transparent 50%),
-            radial-gradient(ellipse at 50% 50%, rgba(251, 191, 36, 0.05) 0%, transparent 60%);
-          filter: blur(40px);
+            radial-gradient(ellipse 70% 60% at 80% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 70%),
+            radial-gradient(ellipse 70% 60% at 20% 100%, rgba(45, 212, 191, 0.1) 0%, transparent 70%),
+            radial-gradient(ellipse 60% 60% at 50% 50%, rgba(251, 191, 36, 0.05) 0%, transparent 70%);
           animation: drift 20s ease-in-out infinite;
         }
 
         .bg-star-layer {
           position: absolute;
-          inset: -50%;
+          inset: 0;
           background-repeat: repeat;
         }
 
@@ -1364,7 +1361,6 @@ export default function MemoryBook() {
             radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.3), transparent),
             radial-gradient(1.5px 1.5px at 10% 90%, rgba(255,255,255,0.3), transparent);
           background-size: 200px 200px;
-          animation: star-rotate 4000s linear infinite;
         }
 
         .bg-layer-1 {
@@ -1373,7 +1369,7 @@ export default function MemoryBook() {
             radial-gradient(1px 1px at 30% 40%, rgba(255,255,255,0.8), transparent),
             radial-gradient(1px 1px at 80% 70%, rgba(255,255,255,0.8), transparent);
           background-size: 150px 150px;
-          animation: twinkle-1 23s infinite ease-in-out, star-rotate 3500s linear infinite;
+          animation: twinkle-1 23s infinite ease-in-out;
         }
         
         .bg-layer-2 {
@@ -1381,7 +1377,7 @@ export default function MemoryBook() {
             radial-gradient(1.5px 1.5px at 20% 80%, rgba(255,255,255,0.9), transparent),
             radial-gradient(1.5px 1.5px at 70% 30%, rgba(255,255,255,0.9), transparent);
           background-size: 250px 250px;
-          animation: twinkle-2 31s infinite ease-in-out, star-rotate 3000s linear infinite;
+          animation: twinkle-2 31s infinite ease-in-out;
         }
         
         .bg-layer-3 {
@@ -1389,7 +1385,7 @@ export default function MemoryBook() {
             radial-gradient(2px 2px at 50% 50%, #fff, transparent),
             radial-gradient(2px 2px at 85% 15%, #fff, transparent);
           background-size: 400px 400px;
-          animation: twinkle-3 37s infinite ease-in-out, star-rotate 2500s linear infinite;
+          animation: twinkle-3 37s infinite ease-in-out;
         }
 
         .meteor-shower {

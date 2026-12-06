@@ -139,8 +139,8 @@ const Tree = ({ memories, onSelect }) => {
 const SkyScene = () => (
     <div className="absolute inset-x-0 top-0 h-[760px] pointer-events-none overflow-hidden" aria-hidden="true">
         <div className="absolute top-[-120px] left-1/2 -translate-x-1/2 w-[900px] h-[600px] rounded-full bg-[radial-gradient(closest-side,rgba(251,191,36,0.10),transparent)]" />
-        <div className="absolute top-[30%] left-[-10%] w-[420px] h-[420px] rounded-full bg-emerald-500/10 blur-[110px]" />
-        <div className="absolute top-[10%] right-[-8%] w-[380px] h-[380px] rounded-full bg-rose-500/10 blur-[110px]" />
+        <div className="absolute top-[30%] left-[-10%] w-[620px] h-[620px] -translate-x-[100px] -translate-y-[100px] bg-[radial-gradient(closest-side,rgba(16,185,129,0.10),transparent)]" />
+        <div className="absolute top-[10%] right-[-8%] w-[580px] h-[580px] translate-x-[100px] -translate-y-[100px] bg-[radial-gradient(closest-side,rgba(244,63,94,0.10),transparent)]" />
         <div className="absolute top-16 right-[9%] w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#fffbeb] to-[#fde68a] shadow-[0_0_80px_30px_rgba(253,230,138,0.25)]">
             <div className="absolute top-[28%] left-[30%] w-[16%] h-[16%] rounded-full bg-amber-900/10" />
             <div className="absolute top-[55%] left-[55%] w-[11%] h-[11%] rounded-full bg-amber-900/10" />
@@ -327,7 +327,6 @@ export default function Christmas() {
                 }
             `}</style>
 
-            <div className="grain fixed inset-0 pointer-events-none opacity-[0.05] mix-blend-overlay z-[2]" />
             <SkyScene />
             <Snow />
 

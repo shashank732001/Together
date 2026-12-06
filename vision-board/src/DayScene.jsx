@@ -30,7 +30,7 @@ export default function DayScene() {
                 }
                 .day-leaf { animation: leaf-fly linear infinite; }
                 @keyframes leaf-tumble { from { transform: rotate3d(1, 0.4, 0, 0deg); } to { transform: rotate3d(1, 0.4, 0, 360deg); } }
-                .day-leaf-tumble { animation: leaf-tumble linear infinite; filter: drop-shadow(0 2px 2px rgba(40,50,30,.25)); }
+                .day-leaf-tumble { animation: leaf-tumble linear infinite; }
                 @media (prefers-reduced-motion: reduce) { .day-leaf, .day-leaf-tumble { animation: none !important; } .day-leaf { display: none; } }
             `}</style>
 
