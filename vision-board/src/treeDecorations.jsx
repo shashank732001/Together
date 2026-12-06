@@ -1,36 +1,42 @@
-import { starPoints } from './treeArt';
+import { FacetStar } from './treeArt';
 
 // Catalog of things you can hang on the home tree, and how each one is drawn (SVG, viewBox 400x560).
-export const BAUBLE_COLORS = ['#e11d48', '#f59e0b', '#60a5fa', '#a78bfa', '#2dd4bf', '#f9a8d4', '#e2e8f0'];
+// Deep, glassy tones read as real ornaments; bright pastels read as plastic.
+export const BAUBLE_COLORS = ['#b3122e', '#c8901c', '#1f4fa8', '#6b2fa0', '#0f7a66', '#d9708f', '#d7dde6'];
 export const NOTE_COLORS = ['#fef08a', '#fbcfe8', '#bfdbfe'];
 const HEART_COLORS = ['#e11d48', '#fb7185', '#f9a8d4', '#fcd34d', '#c084fc'];
 const GIFT_COLORS = ['#e11d48', '#2563eb', '#059669', '#7c3aed', '#f59e0b'];
 // `colors` = the kind takes a user-picked colour (stored as d.color); kinds without it ignore d.color.
 export const KINDS = [
-    { kind: 'bauble', label: 'Bauble', emoji: '🔴', colors: BAUBLE_COLORS },
-    { kind: 'glitter', label: 'Glitter bauble', emoji: '✨', colors: BAUBLE_COLORS },
-    { kind: 'stripe', label: 'Striped bauble', emoji: '🎈', colors: BAUBLE_COLORS },
-    { kind: 'candy', label: 'Candy cane', emoji: '🍭' },
-    { kind: 'bow', label: 'Bow', emoji: '🎀' },
-    { kind: 'bell', label: 'Bell', emoji: '🔔' },
-    { kind: 'star', label: 'Star', emoji: '⭐' },
-    { kind: 'heart', label: 'Heart', emoji: '❤️', colors: HEART_COLORS },
-    { kind: 'snowflake', label: 'Snowflake', emoji: '❄️' },
-    { kind: 'gingerbread', label: 'Gingerbread', emoji: '🍪' },
-    { kind: 'gift', label: 'Mini present', emoji: '🎁', colors: GIFT_COLORS },
-    { kind: 'mistletoe', label: 'Mistletoe', emoji: '🌿' },
-    { kind: 'snowman', label: 'Snowman', emoji: '⛄' },
-    { kind: 'note', label: 'Love note', emoji: '💌' },
+    { kind: 'bauble', label: 'Glass bauble', colors: BAUBLE_COLORS },
+    { kind: 'glitter', label: 'Glitter bauble', colors: BAUBLE_COLORS },
+    { kind: 'stripe', label: 'Striped bauble', colors: BAUBLE_COLORS },
+    { kind: 'star', label: 'Gold star' },
+    { kind: 'bell', label: 'Brass bell' },
+    { kind: 'candy', label: 'Candy cane' },
+    { kind: 'bow', label: 'Velvet bow' },
+    { kind: 'heart', label: 'Heart', colors: HEART_COLORS },
+    { kind: 'snowflake', label: 'Snowflake' },
+    { kind: 'gingerbread', label: 'Gingerbread' },
+    { kind: 'gift', label: 'Mini present', colors: GIFT_COLORS },
+    { kind: 'mistletoe', label: 'Mistletoe' },
+    { kind: 'snowman', label: 'Snowman' },
 ];
-export const LABELS = Object.fromEntries(KINDS.map((k) => [k.kind, k.label]));
+// Notes are hung from their own box, not the picker, but still need a label.
+export const LABELS = { ...Object.fromEntries(KINDS.map((k) => [k.kind, k.label])), note: 'Love note' };
 
-const hanger = (x, y, top) => <line x1={x} y1={y - 14} x2={x} y2={top} stroke="#fde68a" strokeOpacity=".7" strokeWidth=".8" />;
+const hanger = (x, y, top) => <line x1={x} y1={y - 15} x2={x} y2={top} stroke="#e8c065" strokeOpacity=".55" strokeWidth=".6" />;
+// Glass ornament: gold cap and loop, the colour, a glass highlight, warm light bouncing in from the tree, a soft shadow.
 const ball = (x, y, color, overlay) => (<>
-    {hanger(x, y, y - 10)}
-    <rect x={x - 3} y={y - 11.5} width="6" height="3.5" rx="1" fill="#e5e7eb" />
+    {hanger(x, y, y - 10.5)}
+    <ellipse cx={x + 1.5} cy={y + 2.5} rx="9" ry="9" fill="#000" opacity=".25" />
     <circle cx={x} cy={y} r="9" fill={color} />
     {overlay}
+    <circle cx={x} cy={y} r="9" fill="url(#bounce)" />
     <circle cx={x} cy={y} r="9" fill="url(#shine)" />
+    <ellipse cx={x - 3.2} cy={y - 3.6} rx="2.2" ry="1.3" fill="#fff" opacity=".85" transform={`rotate(-35 ${x - 3.2} ${y - 3.6})`} />
+    <rect x={x - 2.6} y={y - 11.6} width="5.2" height="3.4" rx=".8" fill="url(#gold)" />
+    <circle cx={x} cy={y - 12.6} r="1.3" fill="none" stroke="#c9a14a" strokeWidth=".6" />
 </>);
 
 export const Shape = ({ d }) => {
@@ -40,23 +46,30 @@ export const Shape = ({ d }) => {
             const hook = `M${x + 3} ${y + 11} V${y - 3} a5 5 0 0 0 -10 0`;
             return (<>
                 <path d={hook} stroke="#fff" strokeWidth="3.6" fill="none" strokeLinecap="round" />
-                <path d={hook} stroke="#dc2626" strokeWidth="3.6" strokeDasharray="2.6 2.6" fill="none" />
+                <path d={hook} stroke="#c81e2b" strokeWidth="3.6" strokeDasharray="2.6 2.6" fill="none" />
+                <path d={hook} stroke="#fff" strokeOpacity=".55" strokeWidth=".8" fill="none" transform="translate(-.8 -.4)" />
             </>);
         }
         case 'bow':
             return (<>
-                <path d={`M${x - 1} ${y + 1} L${x - 6} ${y + 12} M${x + 1} ${y + 1} L${x + 6} ${y + 12}`} stroke="#b91c1c" strokeWidth="2.6" strokeLinecap="round" />
-                <path d={`M${x} ${y} L${x - 11} ${y - 7} Q${x - 13} ${y} ${x - 11} ${y + 7} Z M${x} ${y} L${x + 11} ${y - 7} Q${x + 13} ${y} ${x + 11} ${y + 7} Z`} fill="#dc2626" />
-                <circle cx={x} cy={y} r="3" fill="#f87171" />
+                <path d={`M${x - 1} ${y + 1} L${x - 6} ${y + 12} M${x + 1} ${y + 1} L${x + 6} ${y + 12}`} stroke="#8e1219" strokeWidth="2.6" strokeLinecap="round" />
+                <path d={`M${x} ${y} L${x - 11} ${y - 7} Q${x - 13} ${y} ${x - 11} ${y + 7} Z M${x} ${y} L${x + 11} ${y - 7} Q${x + 13} ${y} ${x + 11} ${y + 7} Z`} fill="#a4161f" />
+                <path d={`M${x} ${y} L${x - 10} ${y - 5} Q${x - 11} ${y - 1} ${x - 9} ${y + 1} Z M${x} ${y} L${x + 10} ${y - 5} Q${x + 11} ${y - 1} ${x + 9} ${y + 1} Z`} fill="#d63a3f" opacity=".7" />
+                <circle cx={x} cy={y} r="3" fill="#c0262d" />
             </>);
         case 'bell':
             return (<>
-                <path d={`M${x - 8} ${y + 6} Q${x - 7} ${y - 9} ${x} ${y - 9} Q${x + 7} ${y - 9} ${x + 8} ${y + 6} Z`} fill="url(#gold)" />
-                <circle cx={x} cy={y + 7.5} r="2.3" fill="#b45309" />
+                <path d={`M${x - 8.5} ${y + 6} Q${x - 7} ${y - 9} ${x} ${y - 9} Q${x + 7} ${y - 9} ${x + 8.5} ${y + 6} Z`} fill="url(#gold)" />
+                <path d={`M${x - 8.5} ${y + 6} Q${x} ${y + 8.5} ${x + 8.5} ${y + 6}`} stroke="#6b4210" strokeWidth="1.2" fill="none" />
+                <path d={`M${x - 4.5} ${y - 4} Q${x - 5.5} ${y + 1} ${x - 6} ${y + 4}`} stroke="#fff6d8" strokeOpacity=".8" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+                <circle cx={x} cy={y + 8.2} r="2.2" fill="#6b4210" />
                 <path d={`M${x - 4} ${y - 9} L${x} ${y - 12} L${x + 4} ${y - 9}`} stroke="#dc2626" strokeWidth="2" fill="none" strokeLinecap="round" />
             </>);
         case 'star':
-            return <polygon points={starPoints(x, y, 9.5)} fill="url(#gold)" stroke="#fef3c7" strokeWidth=".6" />;
+            return (<>
+                {hanger(x, y, y - 9)}
+                <FacetStar cx={x} cy={y} R={10} />
+            </>);
         case 'note':
             return (
                 <g transform={`rotate(${(Math.round(x * 7) % 17) - 8} ${x} ${y})`}>

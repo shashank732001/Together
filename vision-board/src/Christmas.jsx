@@ -4,7 +4,7 @@ import { X, Music, VolumeX } from 'lucide-react';
 import { collection, getDocs } from 'firebase/firestore';
 import { auth, db, appId, newAudioContext, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
 import { GiftBox, SantaSleigh, Snow } from './SantaDelivery';
-import { TreeBase, Present, halfWidthAt, starPoints } from './treeArt';
+import { TreeBase, Present, FacetStar, halfWidthAt } from './treeArt';
 import { Shape, LABELS } from './treeDecorations';
 
 // ---------- Jingle Bells (public domain), played as a little music box with Web Audio ----------
@@ -104,14 +104,15 @@ const Tree = ({ memories, onSelect }) => {
     const used = spreadSpots(memories.length);
     const free = SPOTS.filter((_, k) => !used.includes(k));
     return (
-        <TreeBase label="Christmas tree of our memories">
-            {free.map(([x, y], i) => (
-                <polygon key={i} points={starPoints(x, y, 7.5)} fill="url(#gold)" className="tree-light" style={{ animationDelay: `${(i * 0.53) % 3}s` }} />
-            ))}
+        <TreeBase label="Christmas tree of our memories" ground={<>
             <Present x={128} w={40} h={30} body="#be123c" lid="#e11d48" ribbon="#fcd34d" />
             <Present x={172} w={26} h={20} body="#1e40af" lid="#2563eb" ribbon="#e2e8f0" />
             <Present x={204} w={30} h={26} body="#047857" lid="#059669" ribbon="#fecaca" />
             <Present x={238} w={28} h={36} body="#6d28d9" lid="#7c3aed" ribbon="#fde68a" />
+        </>}>
+            {free.map(([x, y], i) => (
+                <g key={i} className="tree-light" style={{ animationDelay: `${(i * 0.53) % 3}s` }}><FacetStar cx={x} cy={y} R={7.5} /></g>
+            ))}
             {memories.map((m, i) => {
                 const [x, y] = SPOTS[used[i]];
                 return (
