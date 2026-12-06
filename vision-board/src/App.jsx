@@ -660,15 +660,18 @@ const PrintCard = ({ item, cardRef }) => (
 
 const METEOR_COUNT = 6;
 
-// 180deg-360deg only, so meteors always fall down/sideways, never upward.
-// 180/360 = purely horizontal, 270 = straight down, everything else diagonal.
+// The bright head is the right end of the streak and it travels along its own length (rotate, then translateX +),
+// so it always moves head-first, in any direction, like real meteors. Starts anywhere on screen.
 const randomMeteor = () => ({
-    top: (Math.random() * 80 - 10).toFixed(1),
-    right: (Math.random() * 130 - 20).toFixed(1),
-    angle: (180 + Math.random() * 180).toFixed(1),
-    duration: (14 + Math.random() * 20).toFixed(1),
-    delay: (Math.random() * 25).toFixed(1),
+    top: (Math.random() * 90).toFixed(1),
+    left: (Math.random() * 100).toFixed(1),
+    angle: (Math.random() * 360).toFixed(1),
+    length: Math.round(120 + Math.random() * 110),
+    dist: Math.round(420 + Math.random() * 380),
+    duration: (16 + Math.random() * 16).toFixed(1),
+    delay: (Math.random() * 20).toFixed(1),
 });
+console.assert(Array.from({ length: 200 }, randomMeteor).every(m => m.angle >= 0 && m.angle <= 360 && m.top >= 0 && m.left <= 100), 'meteor ranges');
 
 const CosmicBackground = () => {
     const meteors = useMemo(() => Array.from({ length: METEOR_COUNT }, randomMeteor), []);
@@ -694,8 +697,10 @@ const CosmicBackground = () => {
                         className="meteor"
                         style={{
                             top: `${m.top}%`,
-                            right: `${m.right}%`,
+                            left: `${m.left}%`,
+                            width: `${m.length}px`,
                             '--angle': `${m.angle}deg`,
+                            '--dist': `${m.dist}px`,
                             animation: `meteor-fall ${m.duration}s infinite ${m.delay}s`,
                         }}
                     />
@@ -1269,11 +1274,13 @@ export default function MemoryBook() {
           80% { opacity: 0.8; }
         }
         
+        /* A meteor flashes in, streaks head-first while slowing a little, and burns out before it stops. */
         @keyframes meteor-fall {
-          0% { opacity: 0; transform: rotate(var(--angle, -45deg)) translateX(0); }
-          1% { opacity: 1; }
-          9% { opacity: 0; transform: rotate(var(--angle, -45deg)) translateX(-1000px); }
-          100% { opacity: 0; }
+          0% { opacity: 0; transform: rotate(var(--angle)) translateX(0) scaleX(0.3); }
+          1.2% { opacity: 1; }
+          4% { opacity: 0.9; transform: rotate(var(--angle)) translateX(calc(var(--dist) * 0.7)) scaleX(1); }
+          6.5% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--dist)) scaleX(0.6); }
+          100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--dist)) scaleX(0.6); }
         }
 
         @keyframes drift {
@@ -1395,25 +1402,27 @@ export default function MemoryBook() {
           pointer-events: none;
         }
 
+        /* Tail fades from nothing to a warm-white head; scaling from the head end makes the tail stretch out behind it. */
         .meteor {
           position: absolute;
-          width: 180px;
-          height: 1px;
-          background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.02) 30%, rgba(255, 255, 255, 0.8) 100%);
-          transform-origin: right;
+          height: 1.5px;
+          border-radius: 1px;
+          background: linear-gradient(90deg, rgba(186, 230, 253, 0) 0%, rgba(186, 230, 253, 0.25) 55%, rgba(255, 250, 235, 0.95) 100%);
+          transform-origin: 100% 50%;
           opacity: 0;
-          filter: blur(1px);
+          animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+          will-change: transform, opacity;
         }
         .meteor::after {
           content: '';
           position: absolute;
-          right: 0;
-          top: -0.5px;
-          width: 2px;
-          height: 2px;
-          background: rgba(255, 255, 255, 0.8);
+          right: -1px;
+          top: -1px;
+          width: 3.5px;
+          height: 3.5px;
+          background: #fffaf0;
           border-radius: 50%;
-          box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.4);
+          box-shadow: 0 0 6px 2px rgba(255, 244, 214, 0.55);
         }
 
         /* Light theme = daytime: the night layers step aside for the day scene. */
