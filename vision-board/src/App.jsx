@@ -505,7 +505,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                     <Icon name="check" size={12} className="currentColor" />
                 </button>
                 {toggleConfirm && movie.watched && (
-                    <span className="absolute -top-6 left-0 text-[10px] font-bold text-red-400 bg-neutral-900 px-2 py-1 rounded shadow-lg border border-red-500/20 whitespace-nowrap z-20 animate-in fade-in slide-in-from-bottom-2">WIPE & RESTORE?</span>
+                    <span className="absolute -top-6 left-0 text-[10px] font-bold text-red-400 bg-neutral-900 px-2 py-1 rounded shadow-lg border border-red-500/20 whitespace-nowrap z-20 animate-in fade-in slide-in-from-bottom-2">TAP AGAIN: CLEARS RATING & NOTE</span>
                 )}
 
                 {isEditingTitle ? (
@@ -587,7 +587,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                         aria-label={restoreConfirm ? "Tap again to restore (clears rating and note)" : "Restore to board"}
                     >
                         <Icon name="undo" size={12} />
-                        {restoreConfirm && <span className="text-[10px] font-bold uppercase tracking-wider">WIPE & RESTORE?</span>}
+                        {restoreConfirm && <span className="text-[10px] font-bold uppercase tracking-wider">Tap again: clears rating & note</span>}
                     </Button>
                     <span className="text-[10px] font-mono font-medium text-neutral-500 bg-neutral-950/80 px-2.5 py-1 rounded-md border border-neutral-800/80 whitespace-nowrap tracking-tight">{memoryDate(item)}</span>
                 </div>

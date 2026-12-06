@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
+import { X, Music, VolumeX } from 'lucide-react';
 import { collection, getDocs } from 'firebase/firestore';
 import { auth, db, appId, START_DATE, CHRISTMAS_DAY, XMAS_OPENED_KEY, isSessionActive, isChristmasOpen } from './shared';
 import { GiftBox, SantaSleigh, Snow } from './SantaDelivery';
@@ -208,7 +209,7 @@ const MemoryModal = ({ memories, index, onClose, onNav }) => {
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ background: accent, boxShadow: `0 0 14px ${accent}` }} />
                     <span className="text-[10px] tracking-[0.22em] font-semibold text-neutral-300 uppercase truncate">{mem.category || 'A memory'}</span>
                     {mem.date && <span className="text-[10px] font-mono text-neutral-400 border border-white/10 rounded-full px-2.5 py-0.5 shrink-0">{mem.date}</span>}
-                    <button ref={closeRef} onClick={onClose} aria-label="Close memory" className="ml-auto -mr-2 w-10 h-10 shrink-0 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center text-2xl leading-none">×</button>
+                    <button ref={closeRef} onClick={onClose} aria-label="Close memory" className="ml-auto -mr-2 w-10 h-10 shrink-0 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center"><X size={20} /></button>
                 </div>
 
                 <div key={index} className="relative modal-fade flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 sm:px-8 pt-3 pb-6 memory-scroll">
@@ -413,7 +414,7 @@ export default function Christmas() {
                     aria-label={muted ? 'Play music' : 'Mute music'}
                     className="fixed bottom-5 right-5 z-20 h-11 px-4 rounded-full border border-white/10 bg-[#020617]/70 backdrop-blur-xl text-sm text-neutral-200 hover:bg-white/10 transition-colors flex items-center gap-2"
                 >
-                    <span aria-hidden="true">{muted ? '🔇' : '🎶'}</span>{muted ? 'Music off' : 'Jingle bells'}
+                    {muted ? <VolumeX size={16} aria-hidden="true" /> : <Music size={16} aria-hidden="true" />}{muted ? 'Music off' : 'Jingle bells'}
                 </button>
             )}
         </div>
