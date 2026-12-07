@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
-import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import SantaDelivery from './SantaDelivery';
 import DayScene from './DayScene';
 import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS, isSantaFlying, isPreview, isTreeSeason } from './shared';
@@ -50,10 +50,8 @@ const Icon = ({ name, size = 16, className = "", style = {} }) => {
     );
 };
 
-// First-run default only. After that, change the passcode any time by editing
-// the "passcode" field on the artifacts/{appId}/public/data/config/access
-// document in the Firebase console — no redeploy needed.
-const DEFAULT_PASSCODE = 'CHANGE-ME';
+// The passcode lives in the "passcode" field of the artifacts/{appId}/public/data/config/access
+// document in the Firebase console — change it there any time, no redeploy needed.
 
 const CATEGORIES = [
     { id: 'dining', label: 'DINING', sub: 'Tasting the world, one table at a time.', iconName: 'dining' },
@@ -83,10 +81,14 @@ const formatDay = (timestamp, withYear) =>
 // Completed memories used to store only "SEP 27", which gets ambiguous after a year. Their
 // createdAt timestamp has the year, so prefer it. The year is shown when it isn't this year,
 // or always with alwaysYear (printed cards).
+// Archived memories keep their original createdAt and record when they were completed in
+// completedAt; older ones have only createdAt, which was the completion time back then.
+const doneAt = (item) => item.completedAt ?? item.createdAt;
 const memoryDate = (item, { alwaysYear = false } = {}) => {
-    if (!Number.isFinite(item.createdAt)) return item.date || '';
-    const isThisYear = new Date(item.createdAt).getFullYear() === new Date().getFullYear();
-    return formatDay(item.createdAt, alwaysYear || !isThisYear);
+    const at = doneAt(item);
+    if (!Number.isFinite(at)) return item.date || '';
+    const isThisYear = new Date(at).getFullYear() === new Date().getFullYear();
+    return formatDay(at, alwaysYear || !isThisYear);
 };
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -115,6 +117,7 @@ const sanitizeImportedMemory = (raw) => {
             comment: cleanString(raw.comment, 50000),
             rating: Number.isInteger(raw.rating) && raw.rating >= 0 && raw.rating <= 5 ? raw.rating : 0,
             createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : null,
+            completedAt: Number.isFinite(raw.completedAt) ? raw.completedAt : null,
         },
     };
 };
@@ -880,15 +883,24 @@ export default function MemoryBook() {
     const [people, setPeople] = useState(null); // { [uid]: 'Ank' | 'Amy' }, null until loaded
     const [toast, setToast] = useState(null);
     const toastTimer = useRef(null);
+    const liveUndo = useRef(null); // the Undo currently on offer, so a second one can chain onto it
 
     const getColRef = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
     const docRef = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
 
     // `action` adds a button to the message, e.g. { label: 'Undo', onClick }.
+    // A second Undo while the first is still up replaces it, so its button undoes both.
     const showToast = (text, tone = 'error', action = null) => {
         clearTimeout(toastTimer.current);
+        const earlier = liveUndo.current;
+        if (action && earlier) {
+            const own = action.onClick;
+            action = { ...action, onClick: () => { earlier(); own(); } };
+            text += ' Undo brings back all recent ones.';
+        }
+        liveUndo.current = action ? action.onClick : null;
         setToast({ text, tone, action });
-        toastTimer.current = setTimeout(() => setToast(null), action ? 7000 : 5000);
+        toastTimer.current = setTimeout(() => { liveUndo.current = null; setToast(null); }, action ? 7000 : 5000);
     };
     useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -944,6 +956,12 @@ export default function MemoryBook() {
         setPasscode(null);
         setPeople(null);
         await signOut(auth);
+        // Wipe the offline copy of the data too, then reload so a fresh db instance is created.
+        try {
+            await terminate(db);
+            await clearIndexedDbPersistence(db);
+        } catch (err) { console.error('Could not clear the local cache:', err); }
+        window.location.reload();
     };
 
     // Fetch the shared passcode from Firestore so it can be changed without a redeploy.
@@ -954,8 +972,10 @@ export default function MemoryBook() {
             setPasscodeError(false);
             if (snap.exists()) {
                 setPasscode(snap.data().passcode ?? '');
-            } else {
-                setDoc(configRef, { passcode: DEFAULT_PASSCODE }).catch(() => {});
+            } else if (!snap.metadata.fromCache) {
+                // Never invent a default passcode: a missing document shows the load error instead.
+                console.error('config/access is missing');
+                setPasscodeError(true);
             }
         }, (err) => {
             // The security rules only let our two accounts read anything, so this means
@@ -975,17 +995,30 @@ export default function MemoryBook() {
     }, [user, accessDenied]);
 
     // While unlocked, track activity and auto re-lock after INACTIVITY_LIMIT_MS of idle time.
+    // Activity is checked (and written) at most every 5 s; if the saved time is already past the
+    // limit (e.g. the laptop slept, or the tab was hidden), lock instead of refreshing it.
     useEffect(() => {
         if (!unlocked) return;
         markActive();
+        let lastCheck = Date.now();
+        const check = () => {
+            lastCheck = Date.now();
+            let idle = false;
+            try { idle = Date.now() - Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0) >= INACTIVITY_LIMIT_MS; } catch { /* ignore storage errors */ }
+            if (idle) setUnlocked(false); else markActive();
+        };
+        const onActivity = () => { if (Date.now() - lastCheck >= 5000) check(); };
+        const onVisible = () => { if (document.visibilityState === 'visible') check(); };
         const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
-        events.forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
+        events.forEach(ev => window.addEventListener(ev, onActivity, { passive: true }));
+        document.addEventListener('visibilitychange', onVisible);
         const interval = setInterval(() => {
             const last = Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0);
             if (Date.now() - last >= INACTIVITY_LIMIT_MS) setUnlocked(false);
         }, 15000);
         return () => {
-            events.forEach(ev => window.removeEventListener(ev, markActive));
+            events.forEach(ev => window.removeEventListener(ev, onActivity));
+            document.removeEventListener('visibilitychange', onVisible);
             clearInterval(interval);
         };
     }, [unlocked]);
@@ -1018,7 +1051,7 @@ export default function MemoryBook() {
             const items = {}; snap.docs.forEach(doc => { items[doc.id] = { id: doc.id, ...doc.data() }; });
             setSharedItems(items);
         }, handleLoadError);
-        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => b.createdAt - a.createdAt)), handleLoadError);
+        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => doneAt(b) - doneAt(a))), handleLoadError);
         const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
         const unsubTree = showTree
             ? onSnapshot(getColRef('treeDecorations'), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
@@ -1070,15 +1103,18 @@ export default function MemoryBook() {
         return batch.commit();
     });
 
-    const archiveItem = (fromRef, fields) =>
-        moveItem(fromRef, 'archivedItems', { ...fields, date: formatDay(Date.now(), true), createdAt: Date.now() });
+    // Keeps the memory's original createdAt (so restoring brings back its true date) and stamps completedAt.
+    const archiveItem = (fromRef, fields) => {
+        const now = Date.now();
+        return moveItem(fromRef, 'archivedItems', { ...fields, date: formatDay(now, true), createdAt: Number.isFinite(fields.createdAt) ? fields.createdAt : now, completedAt: now });
+    };
 
     const handleCompletePersonal = (board, item) =>
-        archiveItem(docRef(BOARD_COLLECTIONS[board], item.id), { text: item.text, ...keepAuthor(item), category: board === 'ank' ? "Ank's Orbit" : "Amy's Orbit", source: board });
+        archiveItem(docRef(BOARD_COLLECTIONS[board], item.id), { text: item.text, createdAt: item.createdAt, ...keepAuthor(item), category: board === 'ank' ? "Ank's Orbit" : "Amy's Orbit", source: board });
 
     const handleCompleteShared = (categoryId, item) => {
         const category = CATEGORIES.find(c => c.id === categoryId);
-        return archiveItem(docRef('sharedItems', categoryId), { text: item.text, ...keepAuthor(item), category: category ? category.label : 'SHARED', categoryId, source: 'shared' });
+        return archiveItem(docRef('sharedItems', categoryId), { text: item.text, createdAt: item.createdAt, ...keepAuthor(item), category: category ? category.label : 'SHARED', categoryId, source: 'shared' });
     };
 
     // Fills a shared slot inside a transaction, so if you both fill the same slot at the same
@@ -1156,8 +1192,8 @@ export default function MemoryBook() {
             kind: 'constellations-backup',
             version: 1,
             exportedAt: new Date().toISOString(),
-            items: archivedItems.map(({ id, text, category, categoryId, date, source, comment, rating, createdAt, addedBy, commentBy }) => ({
-                id, text, category, categoryId: categoryId || '', date, source, comment: comment || '', rating: rating || 0, createdAt: createdAt || null,
+            items: archivedItems.map(({ id, text, category, categoryId, date, source, comment, rating, createdAt, completedAt, addedBy, commentBy }) => ({
+                id, text, category, categoryId: categoryId || '', date, source, comment: comment || '', rating: rating || 0, createdAt: createdAt || null, completedAt: completedAt || null,
                 addedBy: addedBy || '', commentBy: commentBy || '',
             })),
         };
@@ -1212,11 +1248,11 @@ export default function MemoryBook() {
     };
 
     const getMonthYear = (timestamp) => timestamp ? new Date(timestamp).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Unknown Date';
-    const availableMonths = [...new Set(archivedItems.map(item => getMonthYear(item.createdAt)))];
+    const availableMonths = [...new Set(archivedItems.map(item => getMonthYear(doneAt(item))))];
     const filteredArchive = archivedItems.filter(item => {
         const searchMatch = !archiveSearch || String(item.text || '').toLowerCase().includes(archiveSearch.toLowerCase()) || (typeof item.comment === 'string' && item.comment.toLowerCase().includes(archiveSearch.toLowerCase()));
         const ratingMatch = archiveRating === 0 || (archiveRating === -1 && !item.rating) || (archiveRating > 0 && item.rating === archiveRating);
-        const monthMatch = archiveMonth === 'all' || getMonthYear(item.createdAt) === archiveMonth;
+        const monthMatch = archiveMonth === 'all' || getMonthYear(doneAt(item)) === archiveMonth;
         return searchMatch && ratingMatch && monthMatch;
     });
     const groupedArchive = filteredArchive.reduce((acc, item) => {
@@ -1571,7 +1607,7 @@ export default function MemoryBook() {
                         </form>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:max-h-[500px] md:overflow-y-auto custom-scrollbar md:pr-2 pb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:max-h-[500px] md:overflow-y-auto custom-scrollbar md:pr-2 pb-4 md:pt-7 md:-mt-7">
                         {movies.map(movie => (
                             <MovieItem
                                 key={movie.id} movie={movie}
@@ -1738,7 +1774,7 @@ export default function MemoryBook() {
                 <div role="status" aria-live="polite" className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-2.5 rounded-2xl border text-xs leading-relaxed text-center shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 ${toast.tone === 'error' ? 'bg-red-950/80 border-red-500/30 text-red-200' : 'bg-neutral-900/90 border-white/10 text-neutral-200'}`}>
                     <span>{toast.text}</span>
                     {toast.action && (
-                        <button type="button" onClick={() => { const { onClick } = toast.action; clearTimeout(toastTimer.current); setToast(null); onClick(); }} className="h-8 px-3 -my-1 -mr-1.5 rounded-lg text-xs font-semibold text-accent hover:bg-white/10 transition-colors">
+                        <button type="button" onClick={() => { const { onClick } = toast.action; clearTimeout(toastTimer.current); liveUndo.current = null; setToast(null); onClick(); }} className="h-8 px-3 -my-1 -mr-1.5 rounded-lg text-xs font-semibold text-accent hover:bg-white/10 transition-colors">
                             {toast.action.label}
                         </button>
                     )}
