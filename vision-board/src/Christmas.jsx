@@ -380,12 +380,13 @@ export default function Christmas() {
                                 <Holly className="absolute top-3 right-3 w-12 rotate-12" />
                                 <div className="text-[1.6rem] leading-[2.15rem] space-y-[2.15rem]">
                                     <p className="text-[1.9rem] font-semibold">My Chinnu,</p>
-                                    <p>Our first Christmas! I honestly had no idea what to get you, so I ended up making you this little corner of the internet instead.</p>
+                                    <p>Our first Christmas! I hope you liked your present, the 1000-piece puzzle.</p>
+                                    <p>I went with a memories theme this year, since it's our first Christmas together. So I thought, why not visit all the memories we've made so far? That's why I made you this little corner of the internet too.</p>
                                     <p>Every ornament on that tree is something we actually did together. Go on, tap them. Some of them still make me smile like an idiot.</p>
                                     <p>Thank you for being so patient with me, for all the late night talks, and for making the normal days feel like the best ones.</p>
-                                    <p>Can't wait to fill next year's tree with you.</p>
+                                    <p>Can't wait to celebrate many, many more Christmases with you.</p>
                                     <p>Merry Christmas, I love you so much <span className="text-rose-600">♥</span></p>
-                                    <p className="text-right font-semibold text-[1.8rem]" style={{ color: '#9f1239' }}>Yours, Ank</p>
+                                    <p className="text-right font-semibold text-[1.8rem]" style={{ color: '#9f1239' }}>Yours, chaton</p>
                                 </div>
                             </div>
                         </article>
