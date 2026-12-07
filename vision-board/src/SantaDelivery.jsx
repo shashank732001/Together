@@ -225,14 +225,36 @@ export const flightPlan = (W, H, santaW) => {
         const opacity = Math.min(1, u / 0.05, (1 - u) / 0.14) * (0.45 + 0.55 * Math.min(1, (s - 0.28) / 0.5));
         return { offset: u, opacity: +Math.max(0, opacity).toFixed(3), transform: `translate(${(x - santaW / 2).toFixed(1)}px, ${(y - santaW / 6).toFixed(1)}px) rotate(${tilt[i].toFixed(2)}deg) scale(${s.toFixed(3)})` };
     });
-    const dropAt = K[2][0], [x, y, s] = at(dropAt), r = (tilt[Math.round(dropAt * N)] * Math.PI) / 180;
-    // The sleigh sits at x≈60 of the 300-wide drawing, its floor at y≈71 of 100: release from there.
-    const ox = ((60 - 150) / 300) * santaW * s, oy = ((71 - 50) / 100) * (santaW / 3) * s;
-    const drop = { x: x + ox * Math.cos(r) - oy * Math.sin(r), y: y + ox * Math.sin(r) + oy * Math.cos(r), scale: s, vx: 1 };
-    return { frames, duration: 7000, dropAt, drop };
+    // Where a point of the 300x100 drawing is on screen at time u.
+    const spot = (u, px, py) => {
+        const [x, y, s] = at(u), r = (tilt[Math.round(u * N)] * Math.PI) / 180;
+        const ox = ((px - 150) / 300) * santaW * s, oy = ((py - 50) / 100) * (santaW / 3) * s;
+        return { x: x + ox * Math.cos(r) - oy * Math.sin(r), y: y + ox * Math.sin(r) + oy * Math.cos(r), scale: s };
+    };
+    const dropAt = K[2][0];
+    // The sleigh sits at x≈60 of the drawing, its floor at y≈71: release from there.
+    const drop = { ...spot(dropAt, 60, 71), vx: 1 };
+    // Stardust shed from the back of the sleigh as he passes.
+    const trail = Array.from({ length: 34 }, (_, i) => { const u = 0.06 + (0.84 * i) / 33; return { u, ...spot(u, 22 + (i % 3) * 6, 64 + (i % 4) * 3) }; });
+    return { frames, duration: 7000, dropAt, drop, trail };
+};
+
+// One spark of stardust: glows in, then drifts and fades. Only transform and opacity animate, so it stays cheap.
+const sparkle = (box, x, y, size, { delay = 0, dx = 0, dy = 24, dur = 2000 } = {}) => {
+    const el = document.createElement('span');
+    el.style.cssText = `position:absolute;left:0;top:0;width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff6d0 0 25%,rgba(255,196,100,.7) 50%,transparent 72%)`;
+    box.appendChild(el);
+    const to = (px, py, k) => `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${k})`;
+    el.animate([
+        { opacity: 0, transform: to(x, y, 0.3) },
+        { opacity: 1, transform: to(x + dx * 0.1, y + dy * 0.1, 1), offset: 0.12 },
+        { opacity: 0.7, transform: to(x + dx * 0.5, y + dy * 0.5, 0.7), offset: 0.5 },
+        { opacity: 0, transform: to(x + dx, y + dy, 0.15) },
+    ], { duration: dur, delay, easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'backwards' }).finished.then(() => el.remove(), () => el.remove());
 };
 {
     const p = flightPlan(375, 812, 188), q = flightPlan(1440, 900, 380);
+    console.assert([...p.trail, ...q.trail].every((t) => Number.isFinite(t.x) && Number.isFinite(t.y) && t.scale > 0), 'santa trail');
     const xs = (f) => f.frames.map((k) => +k.transform.match(/translate\(([^p]+)/)[1]);
     const ok = (f) => f.frames.length === 121 && xs(f).every((x, i, a) => !i || x > a[i - 1]) // always moving right && !f.frames.some((k) => k.transform.includes('NaN')) && f.drop.x > 0 && f.drop.y > 0
         && f.frames.every((k) => [...k.transform.matchAll(/scale\(([^,)]+)/g)].every((m) => +m[1] > 0)) // never mirrored
@@ -245,9 +267,12 @@ export default function SantaDelivery() {
     const santaRef = useRef(null);
     const giftRef = useRef(null);
     const dropFrom = useRef(null);
+    const dustRef = useRef(null);
+    const ringRef = useRef(null);
     const [phase, setPhase] = useState('flying'); // flying → dropping → landed
     const [santaGone, setSantaGone] = useState(false);
     const [opened] = useState(wasOpened);
+    const [scrolled, setScrolled] = useState(false); // she's scrolled or waited: move the present out of the way
     const visible = isSantaFlying();
     // Full size (only when nearest, over the middle): half a phone's width, 380px on a laptop.
     const [santaW] = useState(() => Math.round(Math.min(380, Math.max(170, window.innerWidth * 0.5))));
@@ -260,7 +285,7 @@ export default function SantaDelivery() {
             return;
         }
         const el = santaRef.current;
-        const { frames, duration, dropAt, drop } = flightPlan(window.innerWidth, window.innerHeight, santaW);
+        const { frames, duration, dropAt, drop, trail } = flightPlan(window.innerWidth, window.innerHeight, santaW);
         dropFrom.current = drop;
         let anim, sway;
         // A short pause first, so he isn't halfway across before a phone has finished drawing the page.
@@ -274,10 +299,18 @@ export default function SantaDelivery() {
             ], { duration: 1300, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
             anim.finished.then(() => setSantaGone(true), () => {});
             // Timed from when the animation really starts, so the present leaves the sleigh even if a phone was slow to begin.
-            anim.ready.then(() => { dropTimer = setTimeout(() => setPhase('dropping'), duration * dropAt); }, () => {});
+            anim.ready.then(() => {
+                dropTimer = setTimeout(() => setPhase('dropping'), duration * dropAt);
+                // Stardust left behind in the sky: each spark appears as the sleigh passes, then drifts down and fades.
+                trail.forEach((p, i) => {
+                    const r = ((i * 37) % 11) / 11;
+                    sparkle(dustRef.current, p.x, p.y, 7 + 12 * p.scale, { delay: duration * p.u, dx: -12 - 22 * r, dy: 16 + 28 * (1 - r), dur: 1700 + 1000 * r });
+                });
+            }, () => {});
         }, 800);
         let dropTimer;
-        return () => { clearTimeout(start); clearTimeout(dropTimer); anim?.cancel(); sway?.cancel(); };
+        const dust = dustRef.current;
+        return () => { clearTimeout(start); clearTimeout(dropTimer); anim?.cancel(); sway?.cancel(); dust?.replaceChildren(); };
     }, [visible, santaW]);
 
     // Drop the present from the sleigh: it keeps a little of his forward momentum, falls under gravity with a
@@ -285,6 +318,15 @@ export default function SantaDelivery() {
     useLayoutEffect(() => {
         if (phase !== 'dropping' || !giftRef.current || !dropFrom.current) return;
         const r = giftRef.current.getBoundingClientRect(), d = dropFrom.current;
+        // A little burst of sparks where the present leaves the sleigh, and a soft glow ring as it lands.
+        for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            sparkle(dustRef.current, d.x, d.y, 5 + 6 * d.scale, { dx: Math.cos(a) * 30, dy: Math.sin(a) * 30 + 16, dur: 1100 });
+        }
+        ringRef.current?.animate([
+            { opacity: 0.8, transform: 'scale(.4)' },
+            { opacity: 0, transform: 'scale(1.9)' },
+        ], { duration: 900, delay: 1140, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
         const dx = d.x - (r.left + r.width / 2), dy = d.y - (r.top + r.height / 2);
         const s0 = Math.min(0.7, Math.max(0.25, (santaW * d.scale * 0.18) / r.width)), fall = 0.7;
         const frames = Array.from({ length: 15 }, (_, i) => {
@@ -300,8 +342,18 @@ export default function SantaDelivery() {
         ], { duration: 1500, fill: 'backwards' });
     }, [phase, santaW]);
 
+    useEffect(() => {
+        if (phase === 'flying') return;
+        const dock = () => setScrolled(true);
+        const onScroll = () => { if (window.scrollY > 120) dock(); };
+        const t = setTimeout(dock, 12000);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => { clearTimeout(t); window.removeEventListener('scroll', onScroll); };
+    }, [phase === 'flying']);
+
     if (!visible) return null;
     const showGift = phase !== 'flying';
+    const docked = opened || scrolled;
 
     return (
         <>
@@ -313,6 +365,8 @@ export default function SantaDelivery() {
                 .gift-wiggle { animation: gift-wiggle 3.6s ease-in-out infinite; }
                 .open-me { animation: open-me 2.2s ease-in-out infinite; }
             `}</style>
+
+            <div ref={dustRef} className="fixed inset-0 z-[34] pointer-events-none overflow-hidden" aria-hidden="true" />
 
             {!santaGone && (
                 <div
@@ -329,7 +383,7 @@ export default function SantaDelivery() {
 
             {showGift && (
                 <div
-                    className={`theme-dark fixed z-30 flex flex-col items-center ${opened ? 'bottom-5 right-5' : 'left-1/2 -translate-x-1/2 top-[62vh] -translate-y-1/2'}`}
+                    className={`theme-dark fixed z-30 flex flex-col items-center transition-all duration-700 ease-in-out ${docked ? 'left-[calc(100%-1.25rem)] top-[calc(100%-1.25rem)] -translate-x-full -translate-y-full' : 'left-1/2 top-[62vh] -translate-x-1/2 -translate-y-1/2'}`}
                 >
                     <button
                         ref={giftRef}
@@ -338,8 +392,9 @@ export default function SantaDelivery() {
                         className="group relative rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
                     >
                         <div className="absolute inset-1 rounded-full bg-amber-300/30 blur-2xl group-hover:bg-amber-300/50 transition-colors" />
+                        <span ref={ringRef} className="absolute inset-0 rounded-full border-2 border-amber-200/70 opacity-0 pointer-events-none" aria-hidden="true" />
                         <div className="relative transition-transform duration-300 group-hover:scale-110">
-                            <div className="gift-wiggle"><GiftBox size={opened ? 64 : 112} /></div>
+                            <div className="gift-wiggle"><GiftBox size={docked ? 64 : 112} /></div>
                         </div>
                     </button>
                     <span
