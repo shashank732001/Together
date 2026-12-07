@@ -5,6 +5,9 @@ import { TreeBase, halfWidthAt, Present, SNOW_TIPS } from './treeArt';
 import { KINDS, LABELS, BAUBLE_COLORS, NOTE_COLORS, Shape } from './treeDecorations';
 import { newAudioContext } from './shared';
 
+// Spoken names for the bauble swatches (same order as BAUBLE_COLORS); other palettes fall back to the hex.
+const COLOUR_NAMES = Object.fromEntries(BAUBLE_COLORS.map((c, i) => [c, ['red', 'gold', 'blue', 'purple', 'green', 'pink', 'silver'][i]]));
+
 // Matches Tailwind's lg breakpoint: below it the tapped decoration opens as a pop-up sheet.
 const WIDE = '(min-width: 1024px)';
 const subscribeWide = (cb) => { const m = matchMedia(WIDE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); };
@@ -166,6 +169,24 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
 
     const decorations = items.filter((d) => d.year === YEAR);
     const open = decorations.find((d) => d.id === openId);
+    const sheetRef = useRef(null);
+    // Once a held touch is dragging, stop the page from scrolling under the finger (touch-action alone can't change mid-gesture).
+    useEffect(() => {
+        const el = svgRef.current;
+        const stop = (e) => { if (dragRef.current?.armed && e.cancelable) e.preventDefault(); };
+        el?.addEventListener('touchmove', stop, { passive: false });
+        return () => el?.removeEventListener('touchmove', stop);
+    }, []);
+    const sheetOpen = !wide && !!open;
+    // Phone sheet: Escape closes it, focus moves in on open and back to the tree on close.
+    useEffect(() => {
+        if (!sheetOpen) return;
+        sheetRef.current?.focus();
+        const onKey = (e) => { if (e.key === 'Escape') setOpenId(null); };
+        document.addEventListener('keydown', onKey);
+        const tree = svgRef.current;
+        return () => { document.removeEventListener('keydown', onKey); tree?.focus({ preventScroll: true }); };
+    }, [sheetOpen]);
     const palette = colorsFor(picked);
     const note = noteText.trim().slice(0, NOTE_MAX);
     const counts = decorations.reduce((acc, d) => (d.addedBy ? { ...acc, [d.addedBy]: (acc[d.addedBy] || 0) + 1 } : acc), {});
@@ -237,12 +258,19 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
     const onPointerDown = (e, d) => {
         if (e.button !== 0) return;
         const p = toSvg(e);
-        e.currentTarget.setPointerCapture(e.pointerId);
-        dragRef.current = { id: d.id, ox: p.x - d.x, oy: p.y - d.y, sx: p.x, sy: p.y, moved: false, x: d.x, y: d.y };
+        const el = e.currentTarget, id = e.pointerId;
+        const r = dragRef.current = { id: d.id, ox: p.x - d.x, oy: p.y - d.y, sx: p.x, sy: p.y, cx: e.clientX, cy: e.clientY, moved: false, armed: e.pointerType !== 'touch', x: d.x, y: d.y };
+        if (r.armed) el.setPointerCapture(id);
+        // Touch: only a ~250 ms hold starts a drag; a quick swipe is left to scroll the page.
+        else r.timer = setTimeout(() => { r.armed = true; try { el.setPointerCapture(id); } catch { /* pointer already gone */ } }, 250);
     };
     const onPointerMove = (e) => {
         const r = dragRef.current;
         if (!r) return;
+        if (!r.armed) {
+            if (Math.hypot(e.clientX - r.cx, e.clientY - r.cy) > 10) { clearTimeout(r.timer); dragRef.current = null; }
+            return;
+        }
         const p = toSvg(e);
         if (!r.moved && Math.hypot(p.x - r.sx, p.y - r.sy) < 4) return;
         r.moved = true;
@@ -252,6 +280,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
     };
     const onPointerUp = () => {
         const r = dragRef.current;
+        clearTimeout(r?.timer);
         if (!r?.moved) { dragRef.current = null; return; }
         if (onTree(r.x, r.y)) { onMove(r.id, { x: Math.round(r.x), y: Math.round(r.y) }); setStatus('Moved it.'); }
         else setStatus('That spot is off the branches, so it went back.');
@@ -281,13 +310,13 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                 Choose a decoration and tap a branch to hang it. Tap anything on the tree to see who hung it, and when.
             </p>
             {Object.keys(counts).length > 0 && (
-                <p className="text-xs text-neutral-500 mt-3">{Object.entries(counts).map(([n, c]) => `${n} ${c}`).join(' · ')} decorations</p>
+                <p className="text-xs text-neutral-500 mt-3">{Object.entries(counts).map(([n, c]) => `${n} hung ${c}`).join(' · ')}</p>
             )}
         </div>
     );
     const when = open && hungWhen(open.createdAt);
     const openPanel = open && (
-        <div className="relative rounded-2xl border border-white/10 bg-white/5 max-lg:bg-neutral-900 p-5" role="dialog" aria-label={LABELS[open.kind]}>
+        <div className="relative rounded-2xl border border-white/10 bg-white/5 max-lg:bg-neutral-900 p-5" role="region" aria-live="polite" aria-label={LABELS[open.kind]}>
             <button type="button" onClick={() => setOpenId(null)} aria-label="Close" className="absolute top-2 right-2 w-10 h-10 text-xl text-neutral-500 hover:text-white">×</button>
             {open.kind === 'note' ? (
                 <div className="rounded-md p-5 shadow-lg -rotate-1 mr-8" style={{ background: open.color, color: '#3b1f2b' }}>
@@ -319,7 +348,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                 .star-glow { transform-origin:200px 50px; animation: glow 3.5s ease-in-out infinite; }
                 /* Hung things float: a slow pendulum from the hook with a slight bob, like a breeze through the branches. */
                 @keyframes sway { 0%,100% { transform: rotate(-6deg) translateY(0) } 25% { transform: rotate(0) translateY(1.6px) } 50% { transform: rotate(6deg) translateY(0) } 75% { transform: rotate(0) translateY(1.6px) } }
-                .deco { animation: sway var(--sway-dur, 4.6s) ease-in-out var(--sway-delay, 0s) infinite; transform-box: fill-box; transform-origin: 50% 0%; cursor: grab; transition: filter .2s; touch-action: none; }
+                .deco { animation: sway var(--sway-dur, 4.6s) ease-in-out var(--sway-delay, 0s) infinite; transform-box: fill-box; transform-origin: 50% 0%; cursor: grab; transition: filter .2s; touch-action: pan-y; }
                 .deco.dragging { animation: none; cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
                 .deco:hover, .deco:focus-visible { outline: none; filter: brightness(1.15) drop-shadow(0 0 5px rgba(255,226,160,.8)); }
                 @keyframes unread { 0%,100% { filter: drop-shadow(0 0 2px rgba(251,113,133,.6)) } 50% { filter: drop-shadow(0 0 9px rgba(251,113,133,1)) } }
@@ -357,7 +386,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                 {palette && (
                     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`${LABELS[picked]} colour`}>
                         {palette.map((c) => (
-                            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)}
+                            <button key={c} type="button" aria-label={`Colour ${COLOUR_NAMES[c] || c}`} aria-pressed={color === c} onClick={() => setColor(c)}
                                 className={`w-7 h-7 rounded-full border-2 transition-transform ${color === c ? 'border-white scale-110' : 'border-white/10 hover:scale-105'}`}
                                 style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 35%), ${c}` }} />
                         ))}
@@ -372,7 +401,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
             <div className="tree-wrap lg:col-start-1 lg:row-start-1 lg:row-span-6">
                 <TreeBase
                     label="Our Christmas tree, decorated together" ref={svgRef} onClick={onTreeClick}
-                    style={{ cursor: 'copy', touchAction: drag ? 'none' : undefined }}
+                    tabIndex={-1} style={{ cursor: 'copy', outline: 'none', touchAction: drag ? 'none' : undefined }}
                     ground={<>
                         <Present x={140} w={38} h={28} body="#9f1239" lid="#be123c" ribbon="#e8c065" />
                         <Present x={184} w={30} h={22} body="#1e3a8a" lid="#1d4ed8" ribbon="#e2e8f0" />
@@ -402,7 +431,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
                                 onPointerDown={(e) => onPointerDown(e, d)}
                                 onPointerMove={onPointerMove}
                                 onPointerUp={onPointerUp}
-                                onPointerCancel={() => { dragRef.current = null; setDrag(null); }}
+                                onPointerCancel={() => { clearTimeout(dragRef.current?.timer); dragRef.current = null; setDrag(null); }}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDecoration(d); } }}
                             >
                                 {/* a soft warm glow behind each decoration, as if the tree lights catch it */}
@@ -457,7 +486,7 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
             {!wide && openPanel && createPortal(
                 <div className="fixed inset-0 z-[60] flex items-end p-3" onClick={() => setOpenId(null)}>
                     <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
-                    <div className="relative w-full" onClick={(e) => e.stopPropagation()}>{openPanel}</div>
+                    <div ref={sheetRef} role="dialog" aria-modal="true" aria-label={LABELS[open.kind]} tabIndex={-1} className="relative w-full outline-none" onClick={(e) => e.stopPropagation()}>{openPanel}</div>
                 </div>,
                 document.body,
             )}

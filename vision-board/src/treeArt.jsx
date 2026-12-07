@@ -1,3 +1,4 @@
+import { useRef, useEffect } from 'react';
 // Home-page tree art. A separate copy of the drawing from Christmas.jsx, so the Christmas Eve surprise page stays untouched.
 // ---------- Tree geometry (viewBox 400x560) ----------
 // Six stacked tiers with gently concave sides and scalloped hems. [apexY, hemY, halfWidth]
@@ -228,7 +229,7 @@ export const SNOW_TIPS = TIERS.flatMap(([, base, w]) => {
     return Array.from({ length: n + 1 }, (_, k) => [200 + w - k * step, base]);
 });
 
-// Only for new ta- classes; tree-light / star-glow / star-rays keyframes live in DecorateTree.
+// ta- classes and the off-screen pause; tree-light / star-glow keyframes (and the reduced-motion rule for them) live in DecorateTree's style block.
 const TA_CSS = `
 .ta-flicker { animation: ta-flicker 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes ta-flicker { 0%,100% { opacity: .85; transform: scaleY(1) } 35% { opacity: 1; transform: scaleY(1.12) } 70% { opacity: .75; transform: scaleY(.92) } }
@@ -241,6 +242,8 @@ const TA_CSS = `
 @keyframes ta-wave { 0%,100% { transform: rotate(-12deg) } 50% { transform: rotate(18deg) } }
 .ta-nose { animation: ta-nose 1.2s infinite; }
 @keyframes ta-nose { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+.tree-svg { contain: layout paint; }
+.tree-paused * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { .ta-flicker, .ta-halo, .ta-wave, .ta-nose { animation: none !important; } }
 `;
 
@@ -277,8 +280,22 @@ export const FacetStar = ({ cx, cy, R, r = R * 0.42, light = '#fff0b8', dark = '
 
 // The tree (needles, lights, star) plus the snowy ground with presents and friends. Decorations come in as
 // children and live inside .tree-body, so shaking the tree moves them with it; `ground` items stay put.
-export const TreeBase = ({ label, children, ground, ...svgProps }) => (
-    <svg viewBox="0 0 400 560" className="w-full max-w-[520px] mx-auto" role="group" aria-label={label} {...svgProps}>
+export const TreeBase = ({ label, children, ground, ref, ...svgProps }) => {
+    const elRef = useRef(null);
+    // Pause every animation while the tree is scrolled out of view.
+    useEffect(() => {
+        const el = elRef.current;
+        if (!el || !('IntersectionObserver' in window)) return;
+        const io = new IntersectionObserver(([e]) => el.classList.toggle('tree-paused', !e.isIntersecting));
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
+    const setRef = (el) => {
+        elRef.current = el;
+        if (typeof ref === 'function') ref(el); else if (ref) ref.current = el;
+    };
+    return (
+    <svg ref={setRef} viewBox="0 0 400 560" className="tree-svg w-full max-w-[520px] mx-auto" role="group" aria-label={label} {...svgProps}>
         <style>{TA_CSS}</style>
         <defs>
             <radialGradient id="treeGlow" cx="0.5" cy="0.55" r="0.5">
@@ -416,7 +433,8 @@ export const TreeBase = ({ label, children, ground, ...svgProps }) => (
             {ground}
         </g>
     </svg>
-);
+    );
+};
 
 console.assert(halfWidthAt(300) > 0 && halfWidthAt(30) === 0, 'treeArt: halfWidthAt no longer matches the tree outline');
 
