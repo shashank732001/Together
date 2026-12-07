@@ -1007,7 +1007,7 @@ export default function MemoryBook() {
     useEffect(() => {
         if (!user || accessDenied) return;
         return onSnapshot(docRef('config', 'people'), (snap) => setPeople(snap.exists() ? snap.data() : {}), (err) => {
-            if (err.code !== 'permission-denied') console.error('Could not load names:', err);
+            if (err.code !== 'permission-denied') { console.error('Could not load names:', err); setPeople({}); }
         });
     }, [user, accessDenied]);
 
@@ -1290,7 +1290,8 @@ export default function MemoryBook() {
         : !user ? <SignInScreen />
         : accessDenied ? <AccessDenied email={user.email} onSignOut={handleSignOut} />
         : !unlocked ? <LockScreen passcode={passcode} loadError={passcodeError} onUnlock={handleUnlock} />
-        : people && !myName ? <NamePicker people={people} uid={user.uid} onPick={claimName} />
+        : people === null ? <div className="min-h-dvh" />
+        : !myName ? <NamePicker people={people} uid={user.uid} onPick={claimName} />
         : null;
 
     return (
@@ -1765,6 +1766,9 @@ export default function MemoryBook() {
                                             <Button variant="outline" size="sm" onClick={() => setSharedMenuFor(sharedMenuFor === item.id ? null : item.id)} aria-expanded={sharedMenuFor === item.id} className="h-8 text-xs border-cyan-400/30 text-cyan-400 bg-cyan-400/5 gap-2 rounded-lg hover:bg-cyan-400/10">
                                                 <Icon name="sparkles" size={12} /> Shared
                                                 <Icon name="chevronDown" size={12} className={`transition-transform ${sharedMenuFor === item.id ? 'rotate-180' : ''}`} />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" onClick={() => deleteWithUndo('ideaVault', item)} aria-label="Delete idea" className="h-8 w-8 ml-auto text-neutral-500 hover:text-red-400 hover:bg-red-400/10">
+                                                <Icon name="trash" size={14} />
                                             </Button>
                                         </div>
                                         {/* Opens on tap (hover menus don't work on phones) and expands inside the card. */}
