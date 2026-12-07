@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
-import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
-import SantaDelivery from './SantaDelivery';
+import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, updateDoc, writeBatch, runTransaction, query, where, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import DayScene from './DayScene';
 import { auth, db, appId, START_DATE, ACTIVITY_STORAGE_KEY, INACTIVITY_LIMIT_MS, isSantaFlying, isPreview, isTreeSeason } from './shared';
 
 // Only downloaded in December, when the tree shows.
 const DecorateTree = lazy(() => import('./DecorateTree'));
+// Only downloaded while Santa is flying.
+const SantaDelivery = lazy(() => import('./SantaDelivery'));
 
 const Icon = ({ name, size = 16, className = "", style = {} }) => {
     const icons = {
@@ -63,6 +64,9 @@ const CATEGORIES = [
     { id: 'deep_dives', label: 'DEEP DIVES', sub: 'Growing together, mind and soul.', iconName: 'deep_dives' },
     { id: 'culture', label: 'CULTURE', sub: 'Finding beauty in the universe around us.', iconName: 'culture' }
 ];
+
+// Decorations carry the year they were hung (see DecorateTree); only this year's are loaded.
+const TREE_YEAR = new Date().getFullYear();
 
 const BOARD_COLLECTIONS = { ank: 'ankItems', amy: 'amyItems' };
 
@@ -717,7 +721,7 @@ const CosmicBackground = () => {
 
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
 const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
-    <div className="min-h-screen w-full flex items-center justify-center relative z-10 px-6">
+    <div className="min-h-dvh w-full flex items-center justify-center relative z-10 px-6">
         <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
             <div className="relative z-10 flex flex-col items-center text-center">
                 <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
@@ -1054,7 +1058,7 @@ export default function MemoryBook() {
         const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => doneAt(b) - doneAt(a))), handleLoadError);
         const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
         const unsubTree = showTree
-            ? onSnapshot(getColRef('treeDecorations'), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
+            ? onSnapshot(query(getColRef('treeDecorations'), where('year', '==', TREE_YEAR)), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
             : () => {};
         return () => { unsubAnk(); unsubAmy(); unsubMovies(); unsubShared(); unsubArchive(); unsubVault(); unsubTree(); };
     }, [user, unlocked, accessDenied, showTree]);
@@ -1266,7 +1270,7 @@ export default function MemoryBook() {
     const christmas = isSantaFlying();
     useLayoutEffect(() => { if (christmas) delete document.documentElement.dataset.theme; }, [christmas]);
 
-    const gate = !authReady ? <div className="min-h-screen" />
+    const gate = !authReady ? <div className="min-h-dvh" />
         : !user ? <SignInScreen />
         : accessDenied ? <AccessDenied email={user.email} onSignOut={handleSignOut} />
         : !unlocked ? <LockScreen passcode={passcode} loadError={passcodeError} onUnlock={handleUnlock} />
@@ -1274,7 +1278,7 @@ export default function MemoryBook() {
         : null;
 
     return (
-        <div className="min-h-screen w-full bg-neutral-950 text-neutral-200 text-left overflow-x-hidden relative selection:bg-purple-500/30 selection:text-white" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="min-h-dvh w-full bg-neutral-950 text-neutral-200 text-left overflow-x-hidden relative selection:bg-purple-500/30 selection:text-white" style={{ fontFamily: "'Outfit', sans-serif" }}>
             <style>{`
         .font-serif { font-family: 'Playfair Display', serif !important; }
         .font-sans { font-family: 'Outfit', sans-serif !important; }
@@ -1505,7 +1509,7 @@ export default function MemoryBook() {
                 </div>
             </nav>
 
-            <SantaDelivery />
+            {christmas && <Suspense fallback={null}><SantaDelivery /></Suspense>}
 
             <main className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-14 lg:space-y-24">
 
@@ -1650,7 +1654,7 @@ export default function MemoryBook() {
                             </Button>
                             <div className="px-5 py-2.5 rounded-full border border-white/10 bg-neutral-900/50 backdrop-blur-md flex items-center gap-2 shadow-xl">
                                 <Icon name="star" size={14} className="text-accent" />
-                                <span className="text-xs font-bold tracking-wide text-neutral-200">{archivedItems.length} STARS</span>
+                                <span className="text-xs font-bold tracking-wide text-neutral-200">{archivedItems.length} {archivedItems.length === 1 ? 'STAR' : 'STARS'}</span>
                             </div>
                         </div>
                     </div>
