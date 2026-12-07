@@ -76,6 +76,12 @@ const BOARD_COLLECTIONS = { ank: 'ankItems', amy: 'amyItems' };
 const PEOPLE = ['Ank', 'Amy'];
 const isPerson = (name) => PEOPLE.includes(name);
 
+// Makes a clickable non-button element keyboard reachable: Tab to it, Enter or Space activates.
+const pressable = (onActivate) => ({
+    role: 'button', tabIndex: 0, onClick: onActivate,
+    onKeyDown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onActivate(); } },
+});
+
 // Carries who added an item onto its new copy when it moves between lists.
 const keepAuthor = (item) => (isPerson(item?.addedBy) ? { addedBy: item.addedBy } : {});
 
@@ -366,11 +372,11 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
 
                 <form onSubmit={handleSubmit} className="relative mb-6 group/form">
                     <Input
-                        value={inputValue} onChange={(e) => setInputValue(e.target.value)} placeholder={inputPlaceholder}
+                        value={inputValue} onChange={(e) => setInputValue(e.target.value)} placeholder={inputPlaceholder} aria-label={`Add a memory to ${title}`}
                         className="pr-12 bg-neutral-900/50 border-neutral-800/80 group-hover/form:border-neutral-700 focus-visible:border-transparent"
                     />
                     <button
-                        type="submit" disabled={!inputValue.trim()}
+                        type="submit" aria-label="Add" disabled={!inputValue.trim()}
                         style={{ backgroundColor: inputValue.trim() ? themeColor : undefined }}
                         className="absolute right-1 top-1 bottom-1 w-8 rounded-md flex items-center justify-center text-neutral-950 disabled:bg-neutral-800 disabled:text-neutral-600 transition-all hover:scale-105 active:scale-95"
                     >
@@ -381,19 +387,22 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
                 <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar min-h-[96px] lg:min-h-[250px]">
                     {items.map(item => (
                         <div key={item.id} className="group/item flex items-start gap-3 p-3.5 bg-neutral-900/40 hover:bg-neutral-800/50 border border-transparent hover:border-neutral-700/50 rounded-xl transition-all duration-300 relative card-enter">
+                            {/* 32px tap area around the 20px circle; negative margins keep the layout as it was. */}
                             <button
                                 onClick={() => onComplete(item)}
                                 aria-label="Mark as done"
-                                className="press mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border border-neutral-600 hover:border-transparent flex items-center justify-center transition-all relative overflow-hidden bg-neutral-950"
+                                className="press group/done -mx-1.5 -mb-1.5 -mt-1 flex-shrink-0 w-8 h-8 flex items-center justify-center"
                             >
-                                <div className="absolute inset-0 opacity-0 group-hover/item:opacity-100 transition-opacity" style={{ backgroundColor: themeColor }} />
-                                <Icon name="check" size={12} className="opacity-0 group-hover/item:opacity-100 relative z-10 text-neutral-950" />
+                                <span className="w-5 h-5 rounded-full border border-neutral-600 group-hover/done:border-transparent flex items-center justify-center transition-all relative overflow-hidden bg-neutral-950">
+                                    <span className="absolute inset-0 opacity-0 group-hover/item:opacity-100 transition-opacity" style={{ backgroundColor: themeColor }} />
+                                    <Icon name="check" size={12} className="opacity-0 [@media(hover:none)]:opacity-40 group-hover/item:opacity-100 relative z-10 text-neutral-950" />
+                                </span>
                             </button>
 
                             {editingId === item.id ? (
                                 <InlineEditor type="text" initialValue={item.text} onSave={(text) => onEdit(item.id, text)} onDone={() => setEditingId(null)} className="flex-1 bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-0.5 focus:border-white transition-colors" />
                             ) : (
-                                <span onClick={() => setEditingId(item.id)} className="text-sm text-neutral-300 leading-relaxed pt-0.5 flex-1 cursor-text hover:text-white transition-colors transform group-hover/item:translate-x-1 duration-300" title="Click to edit">
+                                <span {...pressable(() => setEditingId(item.id))} className="text-sm text-neutral-300 leading-relaxed pt-0.5 flex-1 cursor-text hover:text-white transition-colors transform group-hover/item:translate-x-1 duration-300" title="Click to edit">
                                     {item.text}<PersonTag name={item.addedBy} />
                                 </span>
                             )}
@@ -442,7 +451,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
                     </div>
                 ) : (
                     <>
-                        <p onClick={() => setIsEditingExisting(true)} className="text-sm text-white font-medium leading-relaxed cursor-text relative z-10 hover:text-purple-200 transition-colors" title="Click to edit">
+                        <p {...pressable(() => setIsEditingExisting(true))} className="text-sm text-white font-medium leading-relaxed cursor-text relative z-10 hover:text-purple-200 transition-colors" title="Click to edit">
                             {item.text}<PersonTag name={item.addedBy} />
                         </p>
                         {/* Mouse: floats over the card on hover. Touch: its own row under the text, always visible. */}
@@ -461,22 +470,22 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
     }
 
     return (
-        <div onClick={() => { if (!isEditingNew) setIsEditingNew(true); }} className={`bg-neutral-950/30 border border-dashed border-neutral-800 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:border-neutral-600 hover:bg-neutral-900/50 min-h-[96px] sm:min-h-[140px] ${isEditingNew ? '' : 'cursor-pointer group'}`}>
+        <div {...(isEditingNew ? {} : { ...pressable(() => setIsEditingNew(true)), 'aria-label': `Add to ${category.label.toLowerCase()}` })} className={`bg-neutral-950/30 border border-dashed border-neutral-800 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:border-neutral-600 hover:bg-neutral-900/50 min-h-[96px] sm:min-h-[140px] ${isEditingNew ? '' : 'cursor-pointer group'}`}>
             <div className="flex items-center gap-2 mb-2">
-                <Icon name={category.iconName} size={14} className="text-neutral-600" />
-                <span className="text-[10px] tracking-widest font-bold text-neutral-600 uppercase">{category.label}</span>
+                <Icon name={category.iconName} size={14} className="text-neutral-500" />
+                <span className="text-[10px] tracking-widest font-bold text-neutral-400 uppercase">{category.label}</span>
             </div>
 
             {isEditingNew ? (
                 <form onSubmit={handleAddNew} className="mt-auto relative z-20">
-                    <Input autoFocus value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
+                    <Input autoFocus value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." aria-label={`Draft a memory for ${category.label.toLowerCase()}`} className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
                 </form>
             ) : (
                 <div className="mt-auto flex items-end justify-between gap-2 relative z-10">
                     <div>
                         <p className="text-[11px] text-neutral-500 sm:mb-2 group-hover:text-neutral-300 transition-colors">Add to orbit...</p>
                         {/* The tagline is dropped on phones, where slots sit two per row. */}
-                        <p className="hidden sm:block text-[10px] text-neutral-600 font-serif italic leading-snug">{category.sub}</p>
+                        <p className="hidden sm:block text-[10px] text-neutral-400 font-serif italic leading-snug">{category.sub}</p>
                     </div>
                     <div className="w-6 h-6 shrink-0 rounded-full bg-neutral-900/80 group-hover:bg-neutral-800 flex items-center justify-center text-neutral-500 group-hover:text-purple-400 transition-colors">
                         <Icon name="plus" size={12} />
@@ -508,8 +517,10 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
     return (
         <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'lift bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
             <div className="flex items-center gap-3 relative">
-                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className={`press flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent hover:border-indigo-400 hover:text-indigo-400/50'}`}>
-                    <Icon name="check" size={12} className="currentColor" />
+                <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className="press group/chk -m-1.5 flex-shrink-0 w-8 h-8 flex items-center justify-center">
+                    <span className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent [@media(hover:none)]:text-neutral-600 group-hover/chk:border-indigo-400 group-hover/chk:text-indigo-400/50'}`}>
+                        <Icon name="check" size={12} className="currentColor" />
+                    </span>
                 </button>
                 {toggleConfirm && movie.watched && (
                     <span className="absolute -top-6 left-0 text-[10px] font-bold text-red-400 bg-neutral-900 px-2 py-1 rounded shadow-lg border border-red-500/20 whitespace-nowrap z-20 animate-in fade-in slide-in-from-bottom-2">TAP AGAIN: CLEARS RATING & NOTE</span>
@@ -518,7 +529,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                 {isEditingTitle ? (
                     <InlineEditor type="text" initialValue={movie.title} onSave={(title) => onEdit(movie.id, title)} onDone={() => setIsEditingTitle(false)} className="flex-1 bg-transparent border-b border-indigo-400 text-sm text-white outline-none pb-0.5" />
                 ) : (
-                    <span onClick={() => setIsEditingTitle(true)} className={`text-sm leading-tight flex-1 cursor-text transition-all ${movie.watched ? 'text-neutral-600 line-through' : 'text-neutral-200 hover:text-white'}`} title="Click to edit">
+                    <span {...pressable(() => setIsEditingTitle(true))} className={`text-sm leading-tight flex-1 cursor-text transition-all ${movie.watched ? 'text-neutral-600 line-through' : 'text-neutral-200 hover:text-white'}`} title="Click to edit">
                         {movie.title}<PersonTag name={movie.addedBy} />
                     </span>
                 )}
@@ -537,7 +548,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                                 <InlineEditor multiline initialValue={movie.comment || ''} onSave={(comment) => onUpdate(movie.id, { comment })} onDone={() => setIsEditingComment(false)} placeholder="What did you think?" className="w-full bg-transparent border-b border-indigo-400/50 text-xs text-indigo-300 outline-none pb-1 font-serif italic leading-relaxed" />
                             </div>
                         ) : (
-                            <p onClick={() => setIsEditingComment(true)} className={`text-xs mt-0.5 py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${movie.comment ? 'text-indigo-300 hover:text-indigo-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
+                            <p {...pressable(() => setIsEditingComment(true))} className={`text-xs mt-0.5 py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${movie.comment ? 'text-indigo-300 hover:text-indigo-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
                                 {movie.comment || "Add a review..."}{movie.comment && <PersonTag name={movie.commentBy} verb="Written" />}
                             </p>
                         )}
@@ -607,7 +618,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                 {isEditing ? (
                     <InlineEditor multiline initialValue={item.comment || ''} onSave={(comment) => onUpdate(item.id, { comment })} onDone={() => setIsEditing(false)} placeholder="Write a memory..." className="w-full bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-1 font-serif italic leading-relaxed focus:border-white" />
                 ) : (
-                    <p onClick={() => setIsEditing(true)} className={`text-sm py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${item.comment ? 'text-neutral-400 hover:text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
+                    <p {...pressable(() => setIsEditing(true))} className={`text-sm py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${item.comment ? 'text-neutral-400 hover:text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
                         {item.comment || "Add a memory or note..."}{item.comment && <PersonTag name={item.commentBy} verb="Written" />}
                     </p>
                 )}
@@ -836,6 +847,7 @@ const LockScreen = ({ passcode, loadError, onUnlock }) => {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder={loadError ? "Couldn't load" : loading ? "Loading…" : "Enter code"}
+                    aria-label="Passcode"
                     disabled={loading}
                     className={`text-center tracking-[0.3em] bg-neutral-900/50 mb-4 ${error ? 'border-red-500/60' : 'border-neutral-800/80'}`}
                 />
@@ -870,6 +882,7 @@ export default function MemoryBook() {
     const showTree = isTreeSeason() || isPreview();
 
     const [isVaultOpen, setIsVaultOpen] = useState(false);
+    const vaultCloseRef = useRef(null);
     const [sharedMenuFor, setSharedMenuFor] = useState(null); // vault idea whose category list is open
     const [movieInput, setMovieInput] = useState('');
 
@@ -1034,11 +1047,14 @@ export default function MemoryBook() {
         setSharedMenuFor(null);
         const onKeyDown = (e) => { if (e.key === 'Escape') setIsVaultOpen(false); };
         window.addEventListener('keydown', onKeyDown);
+        const opener = document.activeElement;
+        vaultCloseRef.current?.focus();
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => {
             window.removeEventListener('keydown', onKeyDown);
             document.body.style.overflow = previousOverflow;
+            opener?.focus?.();
         };
     }, [isVaultOpen]);
 
@@ -1481,7 +1497,7 @@ export default function MemoryBook() {
             {gate || (
             <>
             {/* Top Navigation */}
-            <nav className="border-b border-white/5 bg-space/50 backdrop-blur-2xl sticky top-0 z-40">
+            <nav inert={isVaultOpen} className="border-b border-white/5 bg-space/50 backdrop-blur-2xl sticky top-0 z-40">
                 {showTree && (
                     <div className="garland" aria-hidden="true">
                         {Array.from({ length: 36 }, (_, i) => <span key={i} />)}
@@ -1511,7 +1527,7 @@ export default function MemoryBook() {
 
             {christmas && <Suspense fallback={null}><SantaDelivery /></Suspense>}
 
-            <main className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-14 lg:space-y-24">
+            <main inert={isVaultOpen} className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-14 lg:space-y-24">
 
                 {/* Hero Section */}
                 <section className="flex flex-col max-w-4xl card-enter">
@@ -1604,8 +1620,8 @@ export default function MemoryBook() {
                         </div>
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
-                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
-                            <button type="submit" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
+                            <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
                                 <Icon name="plus" size={16} />
                             </button>
                         </form>
@@ -1667,17 +1683,17 @@ export default function MemoryBook() {
                         <div className="glass flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 shadow-2xl">
                             <div className="relative flex-1">
                                 <Icon name="search" size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
-                                <Input type="text" placeholder="Search memories..." value={archiveSearch} onChange={(e) => setArchiveSearch(e.target.value)} className="pl-11 bg-neutral-950/80 border-neutral-800/80 h-11" />
+                                <Input type="text" placeholder="Search memories..." aria-label="Search memories" value={archiveSearch} onChange={(e) => setArchiveSearch(e.target.value)} className="pl-11 bg-neutral-950/80 border-neutral-800/80 h-11" />
                             </div>
                             <div className="flex gap-4 w-full md:w-auto">
                                 <div className="relative flex-1 md:w-[160px]">
-                                    <select value={archiveRating} onChange={(e) => setArchiveRating(Number(e.target.value))} className="w-full h-11 px-4 bg-neutral-950/80 border border-neutral-800/80 rounded-lg text-sm text-neutral-200 appearance-none focus:outline-none focus:ring-1 focus:ring-neutral-700 transition-all cursor-pointer">
+                                    <select aria-label="Filter by rating" value={archiveRating} onChange={(e) => setArchiveRating(Number(e.target.value))} className="w-full h-11 px-4 bg-neutral-950/80 border border-neutral-800/80 rounded-lg text-sm text-neutral-200 appearance-none focus:outline-none focus:ring-1 focus:ring-neutral-700 transition-all cursor-pointer">
                                         <option value={0}>All Ratings</option><option value={5}>5 Stars</option><option value={4}>4 Stars</option><option value={3}>3 Stars</option><option value={2}>2 Stars</option><option value={1}>1 Star</option><option value={-1}>Unrated</option>
                                     </select>
                                     <Icon name="chevronDown" size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
                                 </div>
                                 <div className="relative flex-1 md:w-[180px]">
-                                    <select value={archiveMonth} onChange={(e) => setArchiveMonth(e.target.value)} className="w-full h-11 px-4 bg-neutral-950/80 border border-neutral-800/80 rounded-lg text-sm text-neutral-200 appearance-none focus:outline-none focus:ring-1 focus:ring-neutral-700 transition-all cursor-pointer">
+                                    <select aria-label="Filter by month" value={archiveMonth} onChange={(e) => setArchiveMonth(e.target.value)} className="w-full h-11 px-4 bg-neutral-950/80 border border-neutral-800/80 rounded-lg text-sm text-neutral-200 appearance-none focus:outline-none focus:ring-1 focus:ring-neutral-700 transition-all cursor-pointer">
                                         <option value="all">All Time</option>
                                         {availableMonths.map(m => <option key={m} value={m}>{m}</option>)}
                                     </select>
@@ -1728,13 +1744,13 @@ export default function MemoryBook() {
                                 <h3 id="dream-vault-title" className="text-2xl font-serif text-white mb-1">Dream Vault</h3>
                                 <p className="text-xs tracking-wide text-purple-300/70 uppercase font-bold">Future Memories & Ideas</p>
                             </div>
-                            <Button variant="ghost" size="icon" onClick={() => setIsVaultOpen(false)} aria-label="Close Dream Vault" className="h-10 w-10 text-neutral-400 rounded-full hover:bg-white/10"><Icon name="x" size={20} /></Button>
+                            <Button ref={vaultCloseRef} variant="ghost" size="icon" onClick={() => setIsVaultOpen(false)} aria-label="Close Dream Vault" className="h-10 w-10 text-neutral-400 rounded-full hover:bg-white/10"><Icon name="x" size={20} /></Button>
                         </div>
 
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
-                                <Input name="idea" placeholder="Drop a new idea..." className="bg-neutral-900/50 border-neutral-800" />
-                                <button type="submit" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                                <Input name="idea" placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
+                                <button type="submit" aria-label="Add idea" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
                                     <Icon name="plus" size={16} />
                                 </button>
                             </form>
@@ -1766,7 +1782,7 @@ export default function MemoryBook() {
                                         )}
                                     </SpotlightCard>
                                 ))}
-                                {ideaVault.length === 0 && <div className="text-center text-neutral-600 text-xs py-12 border border-dashed border-neutral-800/50 rounded-2xl bg-neutral-900/20">The vault is empty.</div>}
+                                {ideaVault.length === 0 && <div className="text-center text-neutral-400 text-xs py-12 border border-dashed border-neutral-800/50 rounded-2xl bg-neutral-900/20">The vault is empty.</div>}
                             </div>
                         </div>
                     </div>
@@ -1775,7 +1791,7 @@ export default function MemoryBook() {
 
             {/* Save errors and notices, e.g. "that slot was just filled" */}
             {toast && (
-                <div role="status" aria-live="polite" className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-2.5 rounded-2xl border text-xs leading-relaxed text-center shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 ${toast.tone === 'error' ? 'bg-red-950/80 border-red-500/30 text-red-200' : 'bg-neutral-900/90 border-white/10 text-neutral-200'}`}>
+                <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-2.5 rounded-2xl border text-xs leading-relaxed text-center shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 ${toast.tone === 'error' ? 'bg-red-950/80 border-red-500/30 text-red-200' : 'bg-neutral-900/90 border-white/10 text-neutral-200'}`}>
                     <span>{toast.text}</span>
                     {toast.action && (
                         <button type="button" onClick={() => { const { onClick } = toast.action; clearTimeout(toastTimer.current); liveUndo.current = null; setToast(null); onClick(); }} className="h-8 px-3 -my-1 -mr-1.5 rounded-lg text-xs font-semibold text-accent hover:bg-white/10 transition-colors">
@@ -1786,6 +1802,8 @@ export default function MemoryBook() {
             )}
             </>
             )}
+            {/* Always mounted so screen readers reliably announce each toast message. */}
+            <div role="status" aria-live="polite" className="sr-only">{toast?.text}</div>
         </div>
     );
 }
