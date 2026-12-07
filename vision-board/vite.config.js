@@ -7,9 +7,12 @@ const preloadPageChunks = () => ({
   name: 'preload-page-chunks',
   transformIndexHtml(html, { bundle }) {
     if (!bundle) return html // dev server: nothing to preload
-    const files = Object.values(bundle).filter((c) => c.type === 'chunk' && ['firebase', 'App'].includes(c.name)).map((c) => c.fileName)
-    console.assert(files.length === 2, 'expected the firebase and App chunks to preload')
-    return html.replace('</head>', files.map((f) => `    <link rel="modulepreload" crossorigin href="/${f}">\n`).join('') + '  </head>')
+    const chunk = (name) => Object.values(bundle).find((c) => c.type === 'chunk' && c.name === name)?.fileName
+    const firebase = chunk('firebase'), app = chunk('App')
+    console.assert(firebase && app, 'expected the firebase and App chunks to preload')
+    // /christmas doesn't use the App chunk, so its preload is added by a script that checks the path first.
+    const appPreload = `<script>if (location.pathname !== '/christmas') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: '/${app}', crossOrigin: 'anonymous' }))</script>`
+    return html.replace('</head>', `    <link rel="modulepreload" crossorigin href="/${firebase}">\n    ${appPreload}\n  </head>`)
   },
 })
 

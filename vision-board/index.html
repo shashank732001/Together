@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vision-board</title>
+    <meta name="theme-color" content="#02040a" />
+    <title>Ank &amp; Amy's Memory Book</title>
     <!-- Fonts download with the page but don't hold up the first paint (display=swap shows text right away). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +16,9 @@
     <script>
       try {
         var t = localStorage.getItem('mb_theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        if (t === 'light' && !/[?&]preview/.test(location.search)) document.documentElement.dataset.theme = 'light';
+        // Christmas season is always dark: these dates must match CHRISTMAS_DAY and SANTA_UNTIL in src/shared.js.
+        var now = Date.now(), xmas = now >= new Date(2026, 11, 24).getTime() && now < new Date(2027, 0, 7).getTime();
+        if (t === 'light' && !xmas && !/[?&]preview/.test(location.search)) document.documentElement.dataset.theme = 'light';
       } catch (e) {}
     </script>
   </head>

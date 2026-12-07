@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 
 // Safely loading specific Firebase configuration
@@ -19,7 +19,7 @@ try {
 }
 
 const app = initializeApp(fbConfig);
-export const auth = getAuth(app);
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
 // Keep a copy of the data on this device, so lists show instantly on the next visit and then update live.
 export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 export const appId = typeof __app_id !== 'undefined' ? __app_id : 'ank-and-amy-app';
