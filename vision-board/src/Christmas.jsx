@@ -246,12 +246,12 @@ const DAYS_ON_CHRISTMAS = (() => {
 export default function Christmas() {
     const [opened, setOpened] = useState(false);
     const [muted, setMuted] = useState(false);
-    const [memories, setMemories] = useState(() => pickMemories([]));
+    const [memories, setMemories] = useState(null);
     const [selected, setSelected] = useState(null);
     const music = useRef(null);
 
     // Private memories: needs the home page's passcode session, and stays sealed until Christmas Eve.
-    const allowed = isSessionActive() && isChristmasOpen();
+    const [allowed] = useState(() => isSessionActive() && isChristmasOpen());
     useEffect(() => { if (!allowed) window.location.replace('/'); }, [allowed]);
 
     useEffect(() => {
@@ -262,7 +262,7 @@ export default function Christmas() {
             try {
                 const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'archivedItems'));
                 setMemories(pickMemories(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-            } catch (e) { console.error('Could not load memories:', e); }
+            } catch (e) { console.error('Could not load memories:', e); setMemories(pickMemories([])); }
         });
         return () => { unsub(); music.current?.stop(); };
     }, []);
@@ -280,20 +280,18 @@ export default function Christmas() {
     };
 
     const closeModal = useCallback(() => setSelected(null), []);
-    const navModal = useCallback((d) => setSelected((i) => (i + d + memories.length) % memories.length), [memories.length]);
+    const navModal = useCallback((d) => setSelected((i) => (i + d + memories.length) % memories.length), [memories]);
 
     if (!allowed) return null;
 
     return (
-        <div className="theme-dark min-h-screen w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="theme-dark min-h-dvh w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
             <style>{`
                 .font-serif { font-family: 'Playfair Display', serif !important; }
                 @keyframes twinkle { 0%,100% { opacity:1 } 50% { opacity:.3 } }
                 .tree-light { animation: twinkle 3s ease-in-out infinite; }
                 @keyframes glow { 0%,100% { transform:scale(1); opacity:.8 } 50% { transform:scale(1.2); opacity:1 } }
                 .star-glow { transform-origin:200px 50px; animation: glow 3s ease-in-out infinite; }
-                @keyframes spin { to { transform: rotate(360deg) } }
-                .star-rays { animation: spin 40s linear infinite; }
                 @keyframes sway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
                 .ornament { animation: sway 4.5s ease-in-out infinite; transition: filter .2s; transform-box: fill-box; transform-origin: 50% 0%; }
                 .ornament:hover, .ornament:focus-visible { filter: brightness(1.25) drop-shadow(0 0 8px rgba(255,241,193,.9)); }
@@ -303,10 +301,6 @@ export default function Christmas() {
                 .nudge-glow { opacity: 0; animation: nudge-glow ${NUDGE_S}s ease-in-out infinite; }
                 @keyframes nudge-glow { 0%,85%,99%,100% { opacity: 0 } 89%,95% { opacity: 1 } }
                 .ornament:hover .nudge-glow, .ornament:focus-visible .nudge-glow { animation: none; opacity: 1; }
-                @keyframes wave { 0%,100% { transform: rotate(-12deg) } 50% { transform: rotate(18deg) } }
-                .elf-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 1.4s ease-in-out infinite; }
-                @keyframes glow-nose { 0%,100% { opacity:1 } 50% { opacity:.45 } }
-                .glow-nose { animation: glow-nose 1.2s infinite; filter: drop-shadow(0 0 4px #ef4444); }
                 @keyframes sky-santa {
                     0% { transform: translate(-200px, 56px) rotate(-5deg); }
                     24% { transform: translate(calc(100vw + 40px), -8px) rotate(-5deg); }
@@ -324,7 +318,7 @@ export default function Christmas() {
                 .memory-scroll::-webkit-scrollbar { width: 4px } .memory-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px }
                 .grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
                 @media (prefers-reduced-motion: reduce) {
-                    .nudge, .nudge-glow, .ornament, .tree-light, .star-glow, .star-rays, .bob, .rise, .modal-pop, .modal-fade, .elf-wave, .sky-santa, .glow-nose { animation: none !important; }
+                    .nudge, .nudge-glow, .ornament, .tree-light, .star-glow, .bob, .rise, .modal-pop, .modal-fade, .sky-santa { animation: none !important; }
                     .sky-santa { display: none; }
                 }
             `}</style>
@@ -333,7 +327,7 @@ export default function Christmas() {
             <Snow />
 
             {!opened ? (
-                <div className="min-h-screen flex flex-col items-center justify-center text-center px-6 pb-24 relative z-10">
+                <div className="min-h-dvh flex flex-col items-center justify-center text-center px-6 pb-24 relative z-10">
                     <p className="text-[11px] tracking-[0.35em] font-semibold text-amber-200/80 uppercase mb-8 rise">For Chinnu, with love</p>
                     <button onClick={open} aria-label="Unwrap your present" className="bob relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 rounded-3xl">
                         <div className="absolute inset-0 rounded-full bg-amber-300/30 blur-3xl group-hover:bg-amber-300/45 transition-colors" />
@@ -367,7 +361,7 @@ export default function Christmas() {
                             <p className="text-sm text-neutral-400 mt-2 mb-4">
                                 Tap one to unwrap it
                             </p>
-                            <Tree memories={memories} onSelect={setSelected} />
+                            <Tree memories={memories ?? []} onSelect={setSelected} />
                         </div>
 
                         {/* Handwritten letter on paper. Edit the words below to make them yours. */}
@@ -405,7 +399,7 @@ export default function Christmas() {
 
             <Hills />
 
-            {selected !== null && memories[selected] && (
+            {selected !== null && memories?.[selected] && (
                 <MemoryModal memories={memories} index={selected} onClose={closeModal} onNav={navModal} />
             )}
 
