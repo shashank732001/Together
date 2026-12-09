@@ -400,7 +400,7 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
                             </button>
 
                             {editingId === item.id ? (
-                                <InlineEditor type="text" initialValue={item.text} onSave={(text) => onEdit(item.id, text)} onDone={() => setEditingId(null)} className="flex-1 bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-0.5 focus:border-white transition-colors" />
+                                <InlineEditor type="text" maxLength={500} initialValue={item.text} onSave={(text) => onEdit(item.id, text)} onDone={() => setEditingId(null)} className="flex-1 bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-0.5 focus:border-white transition-colors" />
                             ) : (
                                 <span {...pressable(() => setEditingId(item.id))} className="text-sm text-neutral-300 leading-relaxed pt-0.5 flex-1 cursor-text hover:text-white transition-colors transform group-hover/item:translate-x-1 duration-300" title="Click to edit">
                                     {item.text}<PersonTag name={item.addedBy} />
@@ -447,7 +447,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
 
                 {isEditingExisting ? (
                     <div className="mt-auto mb-2 relative z-20">
-                        <InlineEditor as={Input} initialValue={item.text} onSave={(text) => onEdit(category.id, text)} onDone={() => setIsEditingExisting(false)} className="h-8 text-xs bg-neutral-950 border-neutral-700/80 focus-visible:ring-purple-500 w-full" />
+                        <InlineEditor as={Input} maxLength={500} initialValue={item.text} onSave={(text) => onEdit(category.id, text)} onDone={() => setIsEditingExisting(false)} className="h-8 text-xs bg-neutral-950 border-neutral-700/80 focus-visible:ring-purple-500 w-full" />
                     </div>
                 ) : (
                     <>
@@ -478,7 +478,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
 
             {isEditingNew ? (
                 <form onSubmit={handleAddNew} className="mt-auto relative z-20">
-                    <Input autoFocus value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." aria-label={`Draft a memory for ${category.label.toLowerCase()}`} className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
+                    <Input autoFocus maxLength={500} value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." aria-label={`Draft a memory for ${category.label.toLowerCase()}`} className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
                 </form>
             ) : (
                 <div className="mt-auto flex items-end justify-between gap-2 relative z-10">
@@ -527,7 +527,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                 )}
 
                 {isEditingTitle ? (
-                    <InlineEditor type="text" initialValue={movie.title} onSave={(title) => onEdit(movie.id, title)} onDone={() => setIsEditingTitle(false)} className="flex-1 bg-transparent border-b border-indigo-400 text-sm text-white outline-none pb-0.5" />
+                    <InlineEditor type="text" maxLength={500} initialValue={movie.title} onSave={(title) => onEdit(movie.id, title)} onDone={() => setIsEditingTitle(false)} className="flex-1 bg-transparent border-b border-indigo-400 text-sm text-white outline-none pb-0.5" />
                 ) : (
                     <span {...pressable(() => setIsEditingTitle(true))} className={`text-sm leading-tight flex-1 cursor-text transition-all ${movie.watched ? 'text-neutral-600 line-through' : 'text-neutral-200 hover:text-white'}`} title="Click to edit">
                         {movie.title}<PersonTag name={movie.addedBy} />
@@ -545,7 +545,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                         <StarRating value={movie.rating} onChange={(rating) => onUpdate(movie.id, { rating })} size={14} />
                         {isEditingComment ? (
                             <div className="mt-1">
-                                <InlineEditor multiline initialValue={movie.comment || ''} onSave={(comment) => onUpdate(movie.id, { comment })} onDone={() => setIsEditingComment(false)} placeholder="What did you think?" className="w-full bg-transparent border-b border-indigo-400/50 text-xs text-indigo-300 outline-none pb-1 font-serif italic leading-relaxed" />
+                                <InlineEditor multiline maxLength={2000} initialValue={movie.comment || ''} onSave={(comment) => onUpdate(movie.id, { comment })} onDone={() => setIsEditingComment(false)} placeholder="What did you think?" className="w-full bg-transparent border-b border-indigo-400/50 text-xs text-indigo-300 outline-none pb-1 font-serif italic leading-relaxed" />
                             </div>
                         ) : (
                             <p {...pressable(() => setIsEditingComment(true))} className={`text-xs mt-0.5 py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${movie.comment ? 'text-indigo-300 hover:text-indigo-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
@@ -616,7 +616,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                     <StarRating value={item.rating} onChange={(rating) => onUpdate(item.id, { rating })} emptyClassName="text-neutral-700 can-hover:hover:text-neutral-500" />
                 </div>
                 {isEditing ? (
-                    <InlineEditor multiline initialValue={item.comment || ''} onSave={(comment) => onUpdate(item.id, { comment })} onDone={() => setIsEditing(false)} placeholder="Write a memory..." className="w-full bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-1 font-serif italic leading-relaxed focus:border-white" />
+                    <InlineEditor multiline maxLength={2000} initialValue={item.comment || ''} onSave={(comment) => onUpdate(item.id, { comment })} onDone={() => setIsEditing(false)} placeholder="Write a memory..." className="w-full bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-1 font-serif italic leading-relaxed focus:border-white" />
                 ) : (
                     <p {...pressable(() => setIsEditing(true))} className={`text-sm py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${item.comment ? 'text-neutral-400 hover:text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
                         {item.comment || "Add a memory or note..."}{item.comment && <PersonTag name={item.commentBy} verb="Written" />}
@@ -854,8 +854,8 @@ const LockScreen = ({ passcode, loadError, onUnlock }) => {
                 <Button type="submit" disabled={!code.trim() || loading} className="w-full">
                     Enter
                 </Button>
-                {error && <p className="text-[11px] text-red-400 mt-4">That's not it — try again.</p>}
-                {loadError && <p className="text-[11px] text-red-400 mt-4">Couldn't reach the database — check your connection and reload the page.</p>}
+                {error && <p role="alert" className="text-[11px] text-red-400 mt-4">That's not it — try again.</p>}
+                {loadError && <p role="alert" className="text-[11px] text-red-400 mt-4">Couldn't reach the database — check your connection and reload the page.</p>}
             </form>
         </GateCard>
     );
@@ -1030,8 +1030,10 @@ export default function MemoryBook() {
         events.forEach(ev => window.addEventListener(ev, onActivity, { passive: true }));
         document.addEventListener('visibilitychange', onVisible);
         const interval = setInterval(() => {
-            const last = Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0);
-            if (Date.now() - last >= INACTIVITY_LIMIT_MS) setUnlocked(false);
+            // A storage error here must not stop the lock from firing, so treat it as expired.
+            let idle = true;
+            try { idle = Date.now() - Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0) >= INACTIVITY_LIMIT_MS; } catch { /* ignore storage errors */ }
+            if (idle) setUnlocked(false);
         }, 15000);
         return () => {
             events.forEach(ev => window.removeEventListener(ev, onActivity));
@@ -1060,8 +1062,8 @@ export default function MemoryBook() {
 
     useEffect(() => {
         if (!user || !unlocked || accessDenied) return;
-        const unsubAnk = onSnapshot(getColRef('ankItems'), snap => setAnkItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
-        const unsubAmy = onSnapshot(getColRef('amyItems'), snap => setAmyItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
+        const unsubAnk = onSnapshot(getColRef('ankItems'), snap => setAnkItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
+        const unsubAmy = onSnapshot(getColRef('amyItems'), snap => setAmyItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
         const unsubMovies = onSnapshot(getColRef('movies'), snap => {
             const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             items.sort((a, b) => a.watched === b.watched ? (b.createdAt || 0) - (a.createdAt || 0) : a.watched ? 1 : -1);
@@ -1071,10 +1073,10 @@ export default function MemoryBook() {
             const items = {}; snap.docs.forEach(doc => { items[doc.id] = { id: doc.id, ...doc.data() }; });
             setSharedItems(items);
         }, handleLoadError);
-        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => doneAt(b) - doneAt(a))), handleLoadError);
-        const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
+        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (doneAt(b) || 0) - (doneAt(a) || 0))), handleLoadError);
+        const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
         const unsubTree = showTree
-            ? onSnapshot(query(getColRef('treeDecorations'), where('year', '==', TREE_YEAR)), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
+            ? onSnapshot(query(getColRef('treeDecorations'), where('year', '==', TREE_YEAR)), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError)
             : () => {};
         return () => { unsubAnk(); unsubAmy(); unsubMovies(); unsubShared(); unsubArchive(); unsubVault(); unsubTree(); };
     }, [user, unlocked, accessDenied, showTree]);
@@ -1276,8 +1278,9 @@ export default function MemoryBook() {
         return searchMatch && ratingMatch && monthMatch;
     });
     const groupedArchive = filteredArchive.reduce((acc, item) => {
-        if (!acc[item.category]) acc[item.category] = [];
-        acc[item.category].push(item);
+        const key = item.category || 'MEMORY'; // same fallback the cards use
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(item);
         return acc;
     }, {});
 
@@ -1621,7 +1624,7 @@ export default function MemoryBook() {
                         </div>
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
-                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
+                            <Input value={movieInput} maxLength={500} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
                             <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
                                 <Icon name="plus" size={16} />
                             </button>
@@ -1750,7 +1753,7 @@ export default function MemoryBook() {
 
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
-                                <Input name="idea" placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
+                                <Input name="idea" maxLength={500} placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
                                 <button type="submit" aria-label="Add idea" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
                                     <Icon name="plus" size={16} />
                                 </button>
