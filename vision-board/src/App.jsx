@@ -731,13 +731,18 @@ const CosmicBackground = () => {
 };
 
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
-const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
+// icon="logo" (the default) shows the app icon; any other name shows that line icon.
+const GateCard = ({ title, subtitle, icon = 'logo', children }) => (
     <div className="min-h-dvh w-full flex items-center justify-center relative z-10 px-6">
         <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 surface backdrop-blur-xl">
             <div className="relative z-10 flex flex-col items-center text-center">
-                <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
-                    <Icon name={icon} size={22} className="text-accent" />
-                </div>
+                {icon === 'logo' ? (
+                    <img src="/favicon.svg" alt="" width="64" height="64" className="w-16 h-16 rounded-2xl mb-6 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]" />
+                ) : (
+                    <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
+                        <Icon name={icon} size={22} className="text-accent" />
+                    </div>
+                )}
                 <h1 className="text-2xl font-serif text-white tracking-[-0.02em] mb-2">{title}</h1>
                 <p className="text-xs text-neutral-500 mb-8 leading-relaxed">{subtitle}</p>
                 {children}
@@ -782,7 +787,7 @@ const SignInScreen = () => {
 };
 
 const AccessDenied = ({ email, onSignOut }) => (
-    <GateCard title="Not on the guest list" subtitle={`${email || 'This account'} doesn't have access to this universe.`}>
+    <GateCard icon="lock" title="Not on the guest list" subtitle={`${email || 'This account'} doesn't have access to this universe.`}>
         <Button variant="outline" onClick={onSignOut} className="w-full gap-2 text-neutral-300">
             <Icon name="logOut" size={14} /> Use a different account
         </Button>
@@ -1510,9 +1515,7 @@ export default function MemoryBook() {
                 )}
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-purple-500/30 via-indigo-500/20 to-amber-400/20 border border-white/10 flex items-center justify-center shadow-[0_2px_10px_-2px_rgb(var(--c-purple-500)/0.3)]">
-                            <Icon name="sparkles" size={14} className="text-white" />
-                        </div>
+                        <img src="/favicon.svg" alt="" width="28" height="28" className="w-7 h-7 shrink-0 rounded-lg shadow-[0_2px_10px_-2px_rgb(0_0_0/0.4)]" />
                         <span className="text-[10px] sm:text-[11px] leading-snug font-bold tracking-[0.15em] sm:tracking-[0.2em] text-neutral-300">{"ANK & AMY'S MEMORY BOOK"}</span>
                     </div>
                     <div className="flex items-center gap-2">
