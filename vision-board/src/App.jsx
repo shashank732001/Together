@@ -201,7 +201,7 @@ const TimeTogether = ({ startDate }) => {
                 <DotSeparator />
                 <span className="font-bold text-white text-base sm:text-lg">{time.minutes}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">m</span>
                 <DotSeparator />
-                <span className="font-bold text-accent text-base sm:text-lg drop-shadow-[0_0_8px_rgb(var(--c-accent)/0.5)]">{time.seconds}</span><span className="text-accent/50 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">s</span>
+                <span className="font-bold text-accent text-base sm:text-lg drop-shadow-[0_0_6px_rgb(var(--c-accent)/0.3)]">{time.seconds}</span><span className="text-accent/50 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">s</span>
             </div>
         </SpotlightCard>
     );
@@ -209,7 +209,7 @@ const TimeTogether = ({ startDate }) => {
 
 const Input = ({ className, ...props }) => (
     <input
-        className={`flex h-10 w-full rounded-lg border border-neutral-800 bg-neutral-950/50 px-3 py-2 text-sm text-neutral-200 ring-offset-neutral-950 placeholder:text-neutral-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 transition-all ${className}`}
+        className={`flex h-11 w-full rounded-xl border border-neutral-800 bg-neutral-950/50 px-3.5 py-2 text-sm text-neutral-200 ring-offset-neutral-950 placeholder:text-neutral-500 hover:border-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:border-accent/40 transition-all duration-200 ease-out ${className}`}
         {...props}
     />
 );
@@ -318,14 +318,14 @@ const PersonTag = ({ name, verb = 'Added' }) => (isPerson(name) ? (
 ) : null);
 
 const Button = ({ className, variant = "default", size = "default", ...props }) => {
-    const baseStyle = "press inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-neutral-950 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 disabled:pointer-events-none disabled:opacity-50";
+    const baseStyle = "press btn inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium tracking-[0.01em] ring-offset-neutral-950 transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
     const variants = {
-        default: "bg-white text-neutral-950 hover:bg-neutral-200 shadow-lg",
-        outline: "border border-neutral-800 bg-neutral-950/50 hover:bg-neutral-800 hover:text-white backdrop-blur-sm",
+        default: "btn-primary text-neutral-950 hover:brightness-95",
+        outline: "border border-neutral-800 bg-neutral-950/50 hover:bg-neutral-800/80 hover:border-neutral-700 hover:text-white backdrop-blur-sm",
         ghost: "hover:bg-neutral-800/50 hover:text-white",
-        icon: "p-0 rounded-lg"
+        icon: "p-0 rounded-xl"
     };
-    const sizes = { default: "h-10 px-4 py-2", sm: "h-8 px-3 text-xs", icon: "h-8 w-8" };
+    const sizes = { default: "h-11 px-5 py-2", sm: "h-9 px-3.5 text-xs", icon: "h-9 w-9" };
     return <button className={`${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
 };
 
@@ -358,16 +358,16 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
     };
 
     return (
-        <SpotlightCard spotlightColor={glowColor} className={`glow-border flex flex-col h-full bg-neutral-950/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl backdrop-blur-md group ${className}`}>
+        <SpotlightCard spotlightColor={glowColor} className={`glow-border flex flex-col h-full bg-neutral-950/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 md:p-8 surface backdrop-blur-md group ${className}`}>
             <div className="relative z-10 flex flex-col h-full">
                 <div className="mb-6 md:mb-8">
                     <div className="flex items-center gap-2 mb-3 opacity-80">
                         <div className="p-1.5 rounded-md bg-neutral-900 border border-neutral-800/50">
                             <Icon name={iconName} size={14} style={{ color: themeColor }} className="animate-pulse" />
                         </div>
-                        <span className="text-[10px] tracking-[0.2em] font-bold text-neutral-400 uppercase">{subtitle}</span>
+                        <span className="text-[10px] tracking-[0.24em] font-semibold text-neutral-400 uppercase">{subtitle}</span>
                     </div>
-                    <h2 className="text-3xl font-serif text-white tracking-tight">{title}</h2>
+                    <h2 className="text-3xl font-serif text-white tracking-[-0.02em]">{title}</h2>
                 </div>
 
                 <form onSubmit={handleSubmit} className="relative mb-6 group/form">
@@ -440,9 +440,9 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Icon name={category.iconName} size={14} className="text-purple-400" />
-                        <span className="text-[10px] tracking-widest font-bold text-neutral-300 uppercase">{category.label}</span>
+                        <span className="text-[10px] tracking-[0.18em] font-semibold text-neutral-300 uppercase">{category.label}</span>
                     </div>
-                    <div className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_rgb(var(--c-accent)/0.8)] animate-pulse" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_rgb(var(--c-accent)/0.5)] animate-pulse" />
                 </div>
 
                 {isEditingExisting ? (
@@ -473,7 +473,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
         <div {...(isEditingNew ? {} : { ...pressable(() => setIsEditingNew(true)), 'aria-label': `Add to ${category.label.toLowerCase()}` })} className={`bg-neutral-950/30 border border-dashed border-neutral-800 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:border-neutral-600 hover:bg-neutral-900/50 min-h-[96px] sm:min-h-[140px] ${isEditingNew ? '' : 'cursor-pointer group'}`}>
             <div className="flex items-center gap-2 mb-2">
                 <Icon name={category.iconName} size={14} className="text-neutral-500" />
-                <span className="text-[10px] tracking-widest font-bold text-neutral-400 uppercase">{category.label}</span>
+                <span className="text-[10px] tracking-[0.18em] font-semibold text-neutral-400 uppercase">{category.label}</span>
             </div>
 
             {isEditingNew ? (
@@ -515,10 +515,10 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
     };
 
     return (
-        <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'lift bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
+        <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'lift bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_8px_24px_-12px_rgba(99,102,241,0.25)]'}`}>
             <div className="flex items-center gap-3 relative">
                 <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className="press group/chk -m-1.5 flex-shrink-0 w-8 h-8 flex items-center justify-center">
-                    <span className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent [@media(hover:none)]:text-neutral-600 group-hover/chk:border-indigo-400 group-hover/chk:text-indigo-400/50'}`}>
+                    <span className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_2px_8px_-2px_rgba(129,140,248,0.4)]') : 'border-neutral-600 text-transparent [@media(hover:none)]:text-neutral-600 group-hover/chk:border-indigo-400 group-hover/chk:text-indigo-400/50'}`}>
                         <Icon name="check" size={12} className="currentColor" />
                     </span>
                 </button>
@@ -580,7 +580,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
         <div className="glass lift flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                    <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.05)]">
+                    <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 ">
                         <Icon name="check" size={10} className="text-neutral-400" />
                     </div>
                     <span className="text-sm font-medium text-neutral-300 leading-snug group-hover:text-white transition-colors">{item.text}<PersonTag name={item.addedBy} /></span>
@@ -607,7 +607,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                         <Icon name="undo" size={12} />
                         {restoreConfirm && <span className="text-[10px] font-bold uppercase tracking-wider">Tap again: clears rating & note</span>}
                     </Button>
-                    <span className="text-[10px] font-mono font-medium text-neutral-500 bg-neutral-950/80 px-2.5 py-1 rounded-md border border-neutral-800/80 whitespace-nowrap tracking-tight">{memoryDate(item)}</span>
+                    <span className="text-[10px] font-sans tabular-nums font-medium text-neutral-500 bg-neutral-950/80 px-2.5 py-1 rounded-md border border-neutral-800/80 whitespace-nowrap tracking-tight">{memoryDate(item)}</span>
                 </div>
             </div>
 
@@ -733,12 +733,12 @@ const CosmicBackground = () => {
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
 const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
     <div className="min-h-dvh w-full flex items-center justify-center relative z-10 px-6">
-        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
+        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 surface backdrop-blur-xl">
             <div className="relative z-10 flex flex-col items-center text-center">
                 <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
                     <Icon name={icon} size={22} className="text-accent" />
                 </div>
-                <h1 className="text-2xl font-serif text-white tracking-tight mb-2">{title}</h1>
+                <h1 className="text-2xl font-serif text-white tracking-[-0.02em] mb-2">{title}</h1>
                 <p className="text-xs text-neutral-500 mb-8 leading-relaxed">{subtitle}</p>
                 {children}
             </div>
@@ -1411,7 +1411,8 @@ export default function MemoryBook() {
           background-image: 
             radial-gradient(ellipse 70% 60% at 80% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 70%),
             radial-gradient(ellipse 70% 60% at 20% 100%, rgba(45, 212, 191, 0.1) 0%, transparent 70%),
-            radial-gradient(ellipse 60% 60% at 50% 50%, rgba(251, 191, 36, 0.05) 0%, transparent 70%);
+            radial-gradient(ellipse 60% 60% at 50% 50%, rgba(251, 191, 36, 0.04) 0%, transparent 70%),
+            radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.35) 100%);
           animation: drift 20s ease-in-out infinite;
         }
 
@@ -1509,7 +1510,7 @@ export default function MemoryBook() {
                 )}
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-purple-500/30 via-indigo-500/20 to-amber-400/20 border border-white/10 flex items-center justify-center shadow-[0_0_14px_rgb(var(--c-purple-500)/0.25)]">
+                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-purple-500/30 via-indigo-500/20 to-amber-400/20 border border-white/10 flex items-center justify-center shadow-[0_2px_10px_-2px_rgb(var(--c-purple-500)/0.3)]">
                             <Icon name="sparkles" size={14} className="text-white" />
                         </div>
                         <span className="text-[10px] sm:text-[11px] leading-snug font-bold tracking-[0.15em] sm:tracking-[0.2em] text-neutral-300">{"ANK & AMY'S MEMORY BOOK"}</span>
@@ -1536,7 +1537,7 @@ export default function MemoryBook() {
                 {/* Hero Section */}
                 <section className="flex flex-col max-w-4xl card-enter">
                     <TimeTogether startDate={START_DATE} />
-                    <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-serif tracking-tight text-white leading-[1.1] mb-6 md:mb-8">
+                    <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-serif tracking-[-0.03em] text-white leading-[1.08] mb-6 md:mb-8">
                         Two people, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-400 to-indigo-400 hero-shimmer">one unfolding universe.</span>
                     </h1>
                     <p className="text-base sm:text-lg md:text-xl text-neutral-400 font-serif italic leading-relaxed border-l-[3px] border-purple-500/30 pl-4 sm:pl-6 py-1">
@@ -1579,8 +1580,8 @@ export default function MemoryBook() {
                     <SpotlightCard spotlightColor="rgba(45, 212, 191, 0.1)" className="glow-border order-1 lg:order-2 bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-4 sm:p-8 lg:p-10 flex flex-col relative shadow-2xl backdrop-blur-xl">
                         <div className="relative z-10 flex flex-col h-full">
                             <div className="mb-5 sm:mb-8 mt-2 sm:mt-0 text-center">
-                                <h2 className="text-3xl lg:text-4xl font-serif text-white tracking-tight">Where our orbits meet.</h2>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-cyan-400/80 uppercase mt-3 block">THE CENTER OF GRAVITY</span>
+                                <h2 className="text-3xl lg:text-4xl font-serif text-white tracking-[-0.02em]">Where our orbits meet.</h2>
+                                <span className="text-[10px] tracking-[0.24em] font-semibold text-cyan-400/80 uppercase mt-3 block">THE CENTER OF GRAVITY</span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 flex-1">
@@ -1618,14 +1619,14 @@ export default function MemoryBook() {
                                 <div className="p-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20">
                                     <Icon name="film" size={14} className="text-indigo-400" />
                                 </div>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-indigo-300 uppercase">SHARED WATCHLIST</span>
+                                <span className="text-[10px] tracking-[0.24em] font-semibold text-indigo-300 uppercase">SHARED WATCHLIST</span>
                             </div>
-                            <h2 className="text-4xl font-serif text-white tracking-tight">Movies Vault</h2>
+                            <h2 className="text-4xl font-serif text-white tracking-[-0.02em]">Movies Vault</h2>
                         </div>
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
                             <Input value={movieInput} maxLength={500} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
-                            <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_4px_14px_-4px_rgba(99,102,241,0.45)] active:scale-[0.98]">
                                 <Icon name="plus" size={16} />
                             </button>
                         </form>
@@ -1658,9 +1659,9 @@ export default function MemoryBook() {
                                 <div className="p-1.5 rounded-md bg-amber-400/10 border border-amber-400/20">
                                     <Icon name="star" size={14} className="text-amber-300" />
                                 </div>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-amber-300 uppercase">HALL OF FAME</span>
+                                <span className="text-[10px] tracking-[0.24em] font-semibold text-amber-300 uppercase">HALL OF FAME</span>
                             </div>
-                            <h2 className="text-4xl lg:text-5xl font-serif text-white tracking-tight">
+                            <h2 className="text-4xl lg:text-5xl font-serif text-white tracking-[-0.02em]">
                                 Our Constellations.
                             </h2>
                         </div>
@@ -1674,7 +1675,7 @@ export default function MemoryBook() {
                             </Button>
                             <div className="px-5 py-2.5 rounded-full border border-white/10 bg-neutral-900/50 backdrop-blur-md flex items-center gap-2 shadow-xl">
                                 <Icon name="star" size={14} className="text-accent" />
-                                <span className="text-xs font-bold tracking-wide text-neutral-200">{archivedItems.length} {archivedItems.length === 1 ? 'STAR' : 'STARS'}</span>
+                                <span className="text-xs font-semibold tabular-nums tracking-[0.12em] text-neutral-200">{archivedItems.length} {archivedItems.length === 1 ? 'STAR' : 'STARS'}</span>
                             </div>
                         </div>
                     </div>
@@ -1684,7 +1685,7 @@ export default function MemoryBook() {
                     )}
 
                     {archivedItems.length > 0 && (
-                        <div className="glass flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 shadow-2xl">
+                        <div className="glass flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 surface">
                             <div className="relative flex-1">
                                 <Icon name="search" size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
                                 <Input type="text" placeholder="Search memories..." aria-label="Search memories" value={archiveSearch} onChange={(e) => setArchiveSearch(e.target.value)} className="pl-11 bg-neutral-950/80 border-neutral-800/80 h-11" />
@@ -1745,7 +1746,7 @@ export default function MemoryBook() {
                     <div role="dialog" aria-modal="true" aria-labelledby="dream-vault-title" className="w-full max-w-md h-full bg-neutral-950/95 border-l border-white/10 relative flex flex-col shadow-2xl animate-in slide-in-from-right duration-300">
                         <div className="p-6 sm:p-8 border-b border-white/5 flex items-center justify-between bg-gradient-to-b from-purple-500/5 to-transparent">
                             <div>
-                                <h3 id="dream-vault-title" className="text-2xl font-serif text-white mb-1">Dream Vault</h3>
+                                <h3 id="dream-vault-title" className="text-2xl font-serif text-white tracking-[-0.02em] mb-1">Dream Vault</h3>
                                 <p className="text-xs tracking-wide text-purple-300/70 uppercase font-bold">Future Memories & Ideas</p>
                             </div>
                             <Button ref={vaultCloseRef} variant="ghost" size="icon" onClick={() => setIsVaultOpen(false)} aria-label="Close Dream Vault" className="h-10 w-10 text-neutral-400 rounded-full hover:bg-white/10"><Icon name="x" size={20} /></Button>
@@ -1754,7 +1755,7 @@ export default function MemoryBook() {
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
                                 <Input name="idea" maxLength={500} placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
-                                <button type="submit" aria-label="Add idea" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                                <button type="submit" aria-label="Add idea" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_4px_14px_-4px_rgba(168,85,247,0.45)] active:scale-[0.98]">
                                     <Icon name="plus" size={16} />
                                 </button>
                             </form>
