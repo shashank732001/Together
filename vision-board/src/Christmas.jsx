@@ -257,14 +257,17 @@ export default function Christmas() {
     useEffect(() => {
         document.title = 'Our First Christmas ✨';
         // Reuses the Google sign-in from the home page; without one, send her there to sign in.
+        let dead = false; // the auth callback is async; don't set state after unmount
         const unsub = onAuthStateChanged(auth, async (user) => {
+            if (dead) return;
             if (!user) { window.location.replace('/'); return; }
             try {
                 const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'archivedItems'));
+                if (dead) return;
                 setMemories(pickMemories(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-            } catch (e) { console.error('Could not load memories:', e); setMemories(pickMemories([])); }
+            } catch (e) { console.error('Could not load memories:', e); if (!dead) setMemories(pickMemories([])); }
         });
-        return () => { unsub(); music.current?.stop(); };
+        return () => { dead = true; unsub(); music.current?.stop(); };
     }, []);
 
     const open = () => {
@@ -280,7 +283,7 @@ export default function Christmas() {
     };
 
     const closeModal = useCallback(() => setSelected(null), []);
-    const navModal = useCallback((d) => setSelected((i) => (i + d + memories.length) % memories.length), [memories]);
+    const navModal = useCallback((d) => setSelected((i) => (i + d + memories.length) % (memories.length || 1)), [memories]);
 
     if (!allowed) return null;
 
