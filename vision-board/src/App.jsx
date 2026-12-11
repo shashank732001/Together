@@ -312,14 +312,14 @@ const PersonTag = ({ name, verb = 'Added' }) => (isPerson(name) ? (
 ) : null);
 
 const Button = ({ className, variant = "default", size = "default", ...props }) => {
-    const baseStyle = "press inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,color,border-color,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
+    const baseStyle = "press btn inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,color,border-color,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
     const variants = {
-        default: "bg-white text-neutral-950 hover:bg-neutral-200 shadow-lg",
+        default: "btn-primary text-neutral-950 hover:brightness-95",
         outline: "border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] hover:text-white",
         ghost: "hover:bg-neutral-800/50 hover:text-white",
-        icon: "p-0 rounded-lg"
+        icon: "p-0 rounded-xl"
     };
-    const sizes = { default: "h-10 px-4 py-2", sm: "h-8 px-3 text-xs", icon: "h-8 w-8" };
+    const sizes = { default: "h-11 px-5 py-2", sm: "h-9 px-3.5 text-xs", icon: "h-9 w-9" };
     return <button className={`${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
 };
 
@@ -394,7 +394,7 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
                             </button>
 
                             {editingId === item.id ? (
-                                <InlineEditor type="text" initialValue={item.text} onSave={(text) => onEdit(item.id, text)} onDone={() => setEditingId(null)} className="flex-1 bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-0.5 focus:border-white transition-colors" />
+                                <InlineEditor type="text" maxLength={500} initialValue={item.text} onSave={(text) => onEdit(item.id, text)} onDone={() => setEditingId(null)} className="flex-1 bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-0.5 focus:border-white transition-colors" />
                             ) : (
                                 <span {...pressable(() => setEditingId(item.id))} className="text-sm text-neutral-300 leading-relaxed pt-0.5 flex-1 cursor-text hover:text-white transition-colors transform group-hover/item:translate-x-1 duration-300" title="Click to edit">
                                     {item.text}<PersonTag name={item.addedBy} />
@@ -441,7 +441,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
 
                 {isEditingExisting ? (
                     <div className="mt-auto mb-2 relative z-20">
-                        <InlineEditor as={Input} initialValue={item.text} onSave={(text) => onEdit(category.id, text)} onDone={() => setIsEditingExisting(false)} className="h-8 text-xs bg-neutral-950 border-neutral-700/80 focus-visible:ring-purple-500 w-full" />
+                        <InlineEditor as={Input} maxLength={500} initialValue={item.text} onSave={(text) => onEdit(category.id, text)} onDone={() => setIsEditingExisting(false)} className="h-8 text-xs bg-neutral-950 border-neutral-700/80 focus-visible:ring-purple-500 w-full" />
                     </div>
                 ) : (
                     <>
@@ -472,7 +472,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
 
             {isEditingNew ? (
                 <form onSubmit={handleAddNew} className="mt-auto relative z-20">
-                    <Input autoFocus value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." aria-label={`Draft a memory for ${category.label.toLowerCase()}`} className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
+                    <Input autoFocus maxLength={500} value={newInputValue} onChange={(e) => setNewInputValue(e.target.value)} onBlur={() => !newInputValue && setIsEditingNew(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setNewInputValue(''); setIsEditingNew(false); } }} placeholder="Draft a memory..." aria-label={`Draft a memory for ${category.label.toLowerCase()}`} className="h-8 text-xs bg-neutral-900/80 focus-visible:ring-neutral-600" />
                 </form>
             ) : (
                 <div className="mt-auto flex items-end justify-between gap-2 relative z-10">
@@ -521,7 +521,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                 )}
 
                 {isEditingTitle ? (
-                    <InlineEditor type="text" initialValue={movie.title} onSave={(title) => onEdit(movie.id, title)} onDone={() => setIsEditingTitle(false)} className="flex-1 bg-transparent border-b border-indigo-400 text-sm text-white outline-none pb-0.5" />
+                    <InlineEditor type="text" maxLength={500} initialValue={movie.title} onSave={(title) => onEdit(movie.id, title)} onDone={() => setIsEditingTitle(false)} className="flex-1 bg-transparent border-b border-indigo-400 text-sm text-white outline-none pb-0.5" />
                 ) : (
                     <span {...pressable(() => setIsEditingTitle(true))} className={`text-sm leading-tight flex-1 cursor-text transition-all ${movie.watched ? 'text-neutral-600 line-through' : 'text-neutral-200 hover:text-white'}`} title="Click to edit">
                         {movie.title}<PersonTag name={movie.addedBy} />
@@ -539,7 +539,7 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
                         <StarRating value={movie.rating} onChange={(rating) => onUpdate(movie.id, { rating })} size={14} />
                         {isEditingComment ? (
                             <div className="mt-1">
-                                <InlineEditor multiline initialValue={movie.comment || ''} onSave={(comment) => onUpdate(movie.id, { comment })} onDone={() => setIsEditingComment(false)} placeholder="What did you think?" className="w-full bg-transparent border-b border-indigo-400/50 text-xs text-indigo-300 outline-none pb-1 font-serif italic leading-relaxed" />
+                                <InlineEditor multiline maxLength={2000} initialValue={movie.comment || ''} onSave={(comment) => onUpdate(movie.id, { comment })} onDone={() => setIsEditingComment(false)} placeholder="What did you think?" className="w-full bg-transparent border-b border-indigo-400/50 text-xs text-indigo-300 outline-none pb-1 font-serif italic leading-relaxed" />
                             </div>
                         ) : (
                             <p {...pressable(() => setIsEditingComment(true))} className={`text-xs mt-0.5 py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${movie.comment ? 'text-indigo-300 hover:text-indigo-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
@@ -574,7 +574,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
         <div className="surface lift flex flex-col gap-3 p-4 rounded-[20px] transition-transform duration-300 group card-enter">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                    <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.05)]">
+                    <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 ">
                         <Icon name="check" size={10} className="text-neutral-400" />
                     </div>
                     <span className="text-sm font-medium text-neutral-300 leading-snug group-hover:text-white transition-colors">{item.text}<PersonTag name={item.addedBy} /></span>
@@ -610,7 +610,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                     <StarRating value={item.rating} onChange={(rating) => onUpdate(item.id, { rating })} emptyClassName="text-neutral-700 can-hover:hover:text-neutral-500" />
                 </div>
                 {isEditing ? (
-                    <InlineEditor multiline initialValue={item.comment || ''} onSave={(comment) => onUpdate(item.id, { comment })} onDone={() => setIsEditing(false)} placeholder="Write a memory..." className="w-full bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-1 font-serif italic leading-relaxed focus:border-white" />
+                    <InlineEditor multiline maxLength={2000} initialValue={item.comment || ''} onSave={(comment) => onUpdate(item.id, { comment })} onDone={() => setIsEditing(false)} placeholder="Write a memory..." className="w-full bg-transparent border-b border-neutral-500 text-sm text-neutral-200 outline-none pb-1 font-serif italic leading-relaxed focus:border-white" />
                 ) : (
                     <p {...pressable(() => setIsEditing(true))} className={`text-sm py-1 cursor-text transition-colors font-serif italic whitespace-pre-wrap break-words ${item.comment ? 'text-neutral-400 hover:text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'}`}>
                         {item.comment || "Add a memory or note..."}{item.comment && <PersonTag name={item.commentBy} verb="Written" />}
@@ -742,14 +742,19 @@ const Reveal = ({ as: Tag = 'div', delay = 0, className = '', children, ...props
 };
 
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
-const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
+// icon="logo" (the default) shows the app icon; any other name shows that line icon.
+const GateCard = ({ title, subtitle, icon = 'logo', children }) => (
     <div className="min-h-dvh w-full flex items-center justify-center relative z-10 px-6">
         <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="surface w-full max-w-sm rounded-[28px] p-8 md:p-10">
             <div className="relative z-10 flex flex-col items-center text-center">
-                <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
-                    <Icon name={icon} size={22} className="text-accent" />
-                </div>
-                <h1 className="text-2xl font-serif text-white tracking-tight mb-2">{title}</h1>
+                {icon === 'logo' ? (
+                    <img src="/favicon.svg" alt="" width="64" height="64" className="w-16 h-16 rounded-2xl mb-6 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]" />
+                ) : (
+                    <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
+                        <Icon name={icon} size={22} className="text-accent" />
+                    </div>
+                )}
+                <h1 className="text-2xl font-serif text-white tracking-[-0.02em] mb-2">{title}</h1>
                 <p className="text-xs text-neutral-500 mb-8 leading-relaxed">{subtitle}</p>
                 {children}
             </div>
@@ -793,7 +798,7 @@ const SignInScreen = () => {
 };
 
 const AccessDenied = ({ email, onSignOut }) => (
-    <GateCard title="Not on the guest list" subtitle={`${email || 'This account'} doesn't have access to this universe.`}>
+    <GateCard icon="lock" title="Not on the guest list" subtitle={`${email || 'This account'} doesn't have access to this universe.`}>
         <Button variant="outline" onClick={onSignOut} className="w-full gap-2 text-neutral-300">
             <Icon name="logOut" size={14} /> Use a different account
         </Button>
@@ -865,8 +870,8 @@ const LockScreen = ({ passcode, loadError, onUnlock }) => {
                 <Button type="submit" disabled={!code.trim() || loading} className="w-full">
                     Enter
                 </Button>
-                {error && <p className="text-[11px] text-red-400 mt-4">That's not it — try again.</p>}
-                {loadError && <p className="text-[11px] text-red-400 mt-4">Couldn't reach the database — check your connection and reload the page.</p>}
+                {error && <p role="alert" className="text-[11px] text-red-400 mt-4">That's not it — try again.</p>}
+                {loadError && <p role="alert" className="text-[11px] text-red-400 mt-4">Couldn't reach the database — check your connection and reload the page.</p>}
             </form>
         </GateCard>
     );
@@ -1041,8 +1046,10 @@ export default function MemoryBook() {
         events.forEach(ev => window.addEventListener(ev, onActivity, { passive: true }));
         document.addEventListener('visibilitychange', onVisible);
         const interval = setInterval(() => {
-            const last = Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0);
-            if (Date.now() - last >= INACTIVITY_LIMIT_MS) setUnlocked(false);
+            // A storage error here must not stop the lock from firing, so treat it as expired.
+            let idle = true;
+            try { idle = Date.now() - Number(localStorage.getItem(ACTIVITY_STORAGE_KEY) || 0) >= INACTIVITY_LIMIT_MS; } catch { /* ignore storage errors */ }
+            if (idle) setUnlocked(false);
         }, 15000);
         return () => {
             events.forEach(ev => window.removeEventListener(ev, onActivity));
@@ -1071,8 +1078,8 @@ export default function MemoryBook() {
 
     useEffect(() => {
         if (!user || !unlocked || accessDenied) return;
-        const unsubAnk = onSnapshot(getColRef('ankItems'), snap => setAnkItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
-        const unsubAmy = onSnapshot(getColRef('amyItems'), snap => setAmyItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
+        const unsubAnk = onSnapshot(getColRef('ankItems'), snap => setAnkItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
+        const unsubAmy = onSnapshot(getColRef('amyItems'), snap => setAmyItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
         const unsubMovies = onSnapshot(getColRef('movies'), snap => {
             const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             items.sort((a, b) => a.watched === b.watched ? (b.createdAt || 0) - (a.createdAt || 0) : a.watched ? 1 : -1);
@@ -1082,10 +1089,10 @@ export default function MemoryBook() {
             const items = {}; snap.docs.forEach(doc => { items[doc.id] = { id: doc.id, ...doc.data() }; });
             setSharedItems(items);
         }, handleLoadError);
-        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => doneAt(b) - doneAt(a))), handleLoadError);
-        const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError);
+        const unsubArchive = onSnapshot(getColRef('archivedItems'), snap => setArchivedItems(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (doneAt(b) || 0) - (doneAt(a) || 0))), handleLoadError);
+        const unsubVault = onSnapshot(getColRef('ideaVault'), snap => setIdeaVault(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError);
         const unsubTree = showTree
-            ? onSnapshot(query(getColRef('treeDecorations'), where('year', '==', TREE_YEAR)), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.createdAt - b.createdAt)), handleLoadError)
+            ? onSnapshot(query(getColRef('treeDecorations'), where('year', '==', TREE_YEAR)), snap => setTreeDecorations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))), handleLoadError)
             : () => {};
         return () => { unsubAnk(); unsubAmy(); unsubMovies(); unsubShared(); unsubArchive(); unsubVault(); unsubTree(); };
     }, [user, unlocked, accessDenied, showTree]);
@@ -1287,8 +1294,9 @@ export default function MemoryBook() {
         return searchMatch && ratingMatch && monthMatch;
     });
     const groupedArchive = filteredArchive.reduce((acc, item) => {
-        if (!acc[item.category]) acc[item.category] = [];
-        acc[item.category].push(item);
+        const key = item.category || 'MEMORY'; // same fallback the cards use
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(item);
         return acc;
     }, {});
 
@@ -1534,11 +1542,7 @@ export default function MemoryBook() {
                 )}
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0" aria-hidden="true">
-                            <circle cx="11" cy="14" r="7.5" fill="#fcd34d" />
-                            <circle cx="17" cy="14" r="7.5" fill="#c7d2fe" fillOpacity="0.92" />
-                            <path d="M14 8.4a7.5 7.5 0 0 1 0 11.2a7.5 7.5 0 0 1 0-11.2z" fill="#fff7d6" />
-                        </svg>
+                        <img src="/favicon.svg" alt="" width="28" height="28" className="w-7 h-7 shrink-0 rounded-lg shadow-[0_2px_10px_-2px_rgb(0_0_0/0.4)]" />
                         <span className="font-serif text-lg sm:text-xl leading-none text-white whitespace-nowrap">Ank <span className="italic text-neutral-400">&amp;</span> Amy</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1650,7 +1654,7 @@ export default function MemoryBook() {
                         </div>
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
-                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px]" />
+                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." maxLength={500} aria-label="Add a movie" className="md:w-[300px]" />
                             <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="press h-11 w-11 shrink-0 rounded-full flex items-center justify-center bg-white text-neutral-950 hover:bg-neutral-200 disabled:opacity-40 disabled:pointer-events-none transition-colors">
                                 <Icon name="plus" size={16} />
                             </button>
@@ -1772,7 +1776,7 @@ export default function MemoryBook() {
 
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
-                                <Input name="idea" placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
+                                <Input name="idea" maxLength={500} placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
                                 <button type="submit" aria-label="Add idea" className="press h-11 w-11 shrink-0 rounded-full flex items-center justify-center bg-white text-neutral-950 hover:bg-neutral-200 transition-colors">
                                     <Icon name="plus" size={16} />
                                 </button>
