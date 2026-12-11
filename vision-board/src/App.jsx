@@ -55,14 +55,14 @@ const Icon = ({ name, size = 16, className = "", style = {} }) => {
 // document in the Firebase console — change it there any time, no redeploy needed.
 
 const CATEGORIES = [
-    { id: 'dining', label: 'DINING', sub: 'Tasting the world, one table at a time.', iconName: 'dining' },
-    { id: 'cooking', label: 'COOKING', sub: 'Creating warmth in our shared kitchen.', iconName: 'cooking' },
-    { id: 'indoors', label: 'INDOORS', sub: 'Our private orbit, safe and sound.', iconName: 'indoors' },
-    { id: 'outdoors', label: 'OUTDOORS', sub: 'Chasing horizons beneath the open sky.', iconName: 'outdoors' },
-    { id: 'events', label: 'EVENTS', sub: 'Making memories in the glow of the crowd.', iconName: 'events' },
-    { id: 'travel', label: 'TRAVEL', sub: 'Discovering new worlds, side by side.', iconName: 'travel' },
-    { id: 'deep_dives', label: 'DEEP DIVES', sub: 'Growing together, mind and soul.', iconName: 'deep_dives' },
-    { id: 'culture', label: 'CULTURE', sub: 'Finding beauty in the universe around us.', iconName: 'culture' }
+    { id: 'dining', label: 'Dining', sub: 'Tasting the world, one table at a time.', iconName: 'dining' },
+    { id: 'cooking', label: 'Cooking', sub: 'Creating warmth in our shared kitchen.', iconName: 'cooking' },
+    { id: 'indoors', label: 'Indoors', sub: 'Our private orbit, safe and sound.', iconName: 'indoors' },
+    { id: 'outdoors', label: 'Outdoors', sub: 'Chasing horizons beneath the open sky.', iconName: 'outdoors' },
+    { id: 'events', label: 'Events', sub: 'Making memories in the glow of the crowd.', iconName: 'events' },
+    { id: 'travel', label: 'Travel', sub: 'Discovering new worlds, side by side.', iconName: 'travel' },
+    { id: 'deep_dives', label: 'Deep dives', sub: 'Growing together, mind and soul.', iconName: 'deep_dives' },
+    { id: 'culture', label: 'Culture', sub: 'Finding beauty in the universe around us.', iconName: 'culture' }
 ];
 
 // Decorations carry the year they were hung (see DecorateTree); only this year's are loaded.
@@ -156,10 +156,6 @@ const SpotlightCard = ({ children, className = "", spotlightColor = "rgba(255,25
     );
 };
 
-const DotSeparator = () => (
-    <div className="w-1.5 h-1.5 bg-neutral-700/80 rotate-45 mx-1 sm:mx-2 shadow-[0_0_8px_rgba(255,255,255,0.1)]" style={{ clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)' }} />
-);
-
 const TimeTogether = ({ startDate }) => {
     const [time, setTime] = useState({ days: '0', hours: '00', minutes: '00', seconds: '00' });
     const [isStarted, setIsStarted] = useState(false);
@@ -188,28 +184,26 @@ const TimeTogether = ({ startDate }) => {
 
     if (!isStarted) return null;
 
+    const units = [[time.days, time.days === '1' ? 'day' : 'days'], [time.hours, 'hours'], [time.minutes, 'minutes'], [time.seconds, 'seconds']];
     return (
-        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.15)" className="inline-flex items-center rounded-full border border-accent/10 bg-neutral-950/60 shadow-2xl backdrop-blur-xl mb-8 md:mb-10 w-fit max-w-full p-1">
-            <div className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-2 bg-accent/10 rounded-full shrink-0">
-                <Icon name="sparkles" size={14} className="text-accent shrink-0" />
-                <span className="text-[9px] sm:text-[11px] font-bold tracking-[0.1em] sm:tracking-[0.2em] text-accent uppercase whitespace-nowrap">TOGETHER FOR</span>
+        <div className="surface inline-flex flex-col rounded-[22px] px-5 py-4 sm:px-7 sm:py-5 max-w-full" role="timer" aria-label={`Together for ${time.days} days, ${time.hours} hours, ${time.minutes} minutes`}>
+            <span className="text-xs text-neutral-400">Together for</span>
+            <div className="mt-1.5 flex items-end gap-4 sm:gap-7" aria-hidden="true">
+                {units.map(([value, label], i) => (
+                    <div key={label} className={`flex flex-col ${i ? 'pl-4 sm:pl-7 border-l border-white/10' : ''}`}>
+                        {/* key on the value: each change replays a small tick, so the seconds visibly move */}
+                        <span key={value} className={`font-serif text-[2.1rem] sm:text-[2.6rem] leading-none tabular-nums text-white ${i === 3 ? 'tick' : ''}`}>{value}</span>
+                        <span className="mt-1 text-[11px] text-neutral-500">{label}</span>
+                    </div>
+                ))}
             </div>
-            <div className="flex items-center px-2.5 sm:px-5 text-neutral-300 font-serif tracking-tight tabular-nums">
-                <span className="font-bold text-white text-base sm:text-lg">{time.days}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">d</span>
-                <DotSeparator />
-                <span className="font-bold text-white text-base sm:text-lg">{time.hours}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">h</span>
-                <DotSeparator />
-                <span className="font-bold text-white text-base sm:text-lg">{time.minutes}</span><span className="text-neutral-500 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">m</span>
-                <DotSeparator />
-                <span className="font-bold text-accent text-base sm:text-lg drop-shadow-[0_0_8px_rgb(var(--c-accent)/0.5)]">{time.seconds}</span><span className="text-accent/50 text-xs sm:text-sm ml-1 sm:ml-1.5 font-sans">s</span>
-            </div>
-        </SpotlightCard>
+        </div>
     );
 };
 
 const Input = ({ className, ...props }) => (
     <input
-        className={`flex h-10 w-full rounded-lg border border-neutral-800 bg-neutral-950/50 px-3 py-2 text-sm text-neutral-200 ring-offset-neutral-950 placeholder:text-neutral-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 transition-all ${className}`}
+        className={`flex h-11 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus-visible:outline-none focus-visible:border-indigo-300/50 focus-visible:bg-white/[0.05] transition-colors ${className}`}
         {...props}
     />
 );
@@ -318,10 +312,10 @@ const PersonTag = ({ name, verb = 'Added' }) => (isPerson(name) ? (
 ) : null);
 
 const Button = ({ className, variant = "default", size = "default", ...props }) => {
-    const baseStyle = "press inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-neutral-950 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-700 disabled:pointer-events-none disabled:opacity-50";
+    const baseStyle = "press inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,color,border-color,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
     const variants = {
         default: "bg-white text-neutral-950 hover:bg-neutral-200 shadow-lg",
-        outline: "border border-neutral-800 bg-neutral-950/50 hover:bg-neutral-800 hover:text-white backdrop-blur-sm",
+        outline: "border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] hover:text-white",
         ghost: "hover:bg-neutral-800/50 hover:text-white",
         icon: "p-0 rounded-lg"
     };
@@ -358,27 +352,27 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
     };
 
     return (
-        <SpotlightCard spotlightColor={glowColor} className={`glow-border flex flex-col h-full bg-neutral-950/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl backdrop-blur-md group ${className}`}>
+        <SpotlightCard spotlightColor={glowColor} className={`surface flex flex-col h-full rounded-[28px] p-5 sm:p-7 md:p-8 group ${className}`}>
             <div className="relative z-10 flex flex-col h-full">
-                <div className="mb-6 md:mb-8">
-                    <div className="flex items-center gap-2 mb-3 opacity-80">
-                        <div className="p-1.5 rounded-md bg-neutral-900 border border-neutral-800/50">
-                            <Icon name={iconName} size={14} style={{ color: themeColor }} className="animate-pulse" />
-                        </div>
-                        <span className="text-[10px] tracking-[0.2em] font-bold text-neutral-400 uppercase">{subtitle}</span>
+                <div className="mb-6 md:mb-8 flex items-start gap-3.5">
+                    <div className="mt-1 w-10 h-10 shrink-0 rounded-full flex items-center justify-center border border-white/10" style={{ background: `radial-gradient(circle at 35% 30%, ${glowColor}, transparent 70%)` }}>
+                        <Icon name={iconName} size={17} style={{ color: themeColor }} />
                     </div>
-                    <h2 className="text-3xl font-serif text-white tracking-tight">{title}</h2>
+                    <div>
+                        <h2 className="text-[2rem] leading-none font-serif text-white">{title}</h2>
+                        <p className="mt-1.5 text-sm text-neutral-400 font-serif italic">{subtitle}</p>
+                    </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="relative mb-6 group/form">
                     <Input
                         value={inputValue} onChange={(e) => setInputValue(e.target.value)} placeholder={inputPlaceholder} aria-label={`Add a memory to ${title}`}
-                        className="pr-12 bg-neutral-900/50 border-neutral-800/80 group-hover/form:border-neutral-700 focus-visible:border-transparent"
+                        className="pr-12 group-hover/form:border-white/20"
                     />
                     <button
                         type="submit" aria-label="Add" disabled={!inputValue.trim()}
                         style={{ backgroundColor: inputValue.trim() ? themeColor : undefined }}
-                        className="absolute right-1 top-1 bottom-1 w-8 rounded-md flex items-center justify-center text-neutral-950 disabled:bg-neutral-800 disabled:text-neutral-600 transition-all hover:scale-105 active:scale-95"
+                        className="press absolute right-1.5 top-1.5 bottom-1.5 w-8 rounded-lg flex items-center justify-center text-neutral-950 disabled:bg-white/[0.06] disabled:text-neutral-500 transition-colors"
                     >
                         <Icon name="plus" size={16} />
                     </button>
@@ -386,7 +380,7 @@ const PersonalBoard = ({ title, subtitle, iconName, items, onAdd, onComplete, on
 
                 <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar min-h-[96px] lg:min-h-[250px]">
                     {items.map(item => (
-                        <div key={item.id} className="group/item flex items-start gap-3 p-3.5 bg-neutral-900/40 hover:bg-neutral-800/50 border border-transparent hover:border-neutral-700/50 rounded-xl transition-all duration-300 relative card-enter">
+                        <div key={item.id} className="group/item flex items-start gap-3 p-3.5 bg-white/[0.025] hover:bg-white/[0.06] border border-white/[0.04] hover:border-white/10 rounded-2xl transition-colors duration-300 relative card-enter">
                             {/* 32px tap area around the 20px circle; negative margins keep the layout as it was. */}
                             <button
                                 onClick={() => onComplete(item)}
@@ -436,13 +430,13 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
 
     if (item) {
         return (
-            <SpotlightCard spotlightColor="rgba(192, 132, 252, 0.15)" className="relative group bg-neutral-900/60 border border-purple-500/20 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:border-purple-500/40 min-h-[96px] sm:min-h-[140px] card-enter">
+            <SpotlightCard spotlightColor="rgba(192, 132, 252, 0.15)" className="relative group bg-white/[0.045] border border-white/10 rounded-[20px] p-3.5 sm:p-5 flex flex-col justify-between transition-colors hover:border-white/20 min-h-[96px] sm:min-h-[140px] card-enter">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                        <Icon name={category.iconName} size={14} className="text-purple-400" />
-                        <span className="text-[10px] tracking-widest font-bold text-neutral-300 uppercase">{category.label}</span>
+                        <Icon name={category.iconName} size={15} className="text-indigo-300" />
+                        <span className="text-[13px] font-medium text-neutral-200">{category.label}</span>
                     </div>
-                    <div className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_rgb(var(--c-accent)/0.8)] animate-pulse" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
                 </div>
 
                 {isEditingExisting ? (
@@ -451,7 +445,7 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
                     </div>
                 ) : (
                     <>
-                        <p {...pressable(() => setIsEditingExisting(true))} className="text-sm text-white font-medium leading-relaxed cursor-text relative z-10 hover:text-purple-200 transition-colors" title="Click to edit">
+                        <p {...pressable(() => setIsEditingExisting(true))} className="text-sm text-white font-medium leading-relaxed cursor-text relative z-10 hover:text-indigo-100 transition-colors" title="Click to edit">
                             {item.text}<PersonTag name={item.addedBy} />
                         </p>
                         {/* Mouse: floats over the card on hover. Touch: its own row under the text, always visible. */}
@@ -470,10 +464,10 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
     }
 
     return (
-        <div {...(isEditingNew ? {} : { ...pressable(() => setIsEditingNew(true)), 'aria-label': `Add to ${category.label.toLowerCase()}` })} className={`bg-neutral-950/30 border border-dashed border-neutral-800 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:border-neutral-600 hover:bg-neutral-900/50 min-h-[96px] sm:min-h-[140px] ${isEditingNew ? '' : 'cursor-pointer group'}`}>
+        <div {...(isEditingNew ? {} : { ...pressable(() => setIsEditingNew(true)), 'aria-label': `Add to ${category.label.toLowerCase()}` })} className={`bg-white/[0.015] border border-dashed border-white/10 rounded-[20px] p-3.5 sm:p-5 flex flex-col justify-between transition-colors hover:border-white/25 hover:bg-white/[0.04] min-h-[96px] sm:min-h-[140px] ${isEditingNew ? '' : 'cursor-pointer group'}`}>
             <div className="flex items-center gap-2 mb-2">
-                <Icon name={category.iconName} size={14} className="text-neutral-500" />
-                <span className="text-[10px] tracking-widest font-bold text-neutral-400 uppercase">{category.label}</span>
+                <Icon name={category.iconName} size={15} className="text-neutral-500" />
+                <span className="text-[13px] font-medium text-neutral-300">{category.label}</span>
             </div>
 
             {isEditingNew ? (
@@ -483,11 +477,11 @@ const CategorySlot = ({ category, item, onAdd, onComplete, onEdit, onDelete }) =
             ) : (
                 <div className="mt-auto flex items-end justify-between gap-2 relative z-10">
                     <div>
-                        <p className="text-[11px] text-neutral-500 sm:mb-2 group-hover:text-neutral-300 transition-colors">Add to orbit...</p>
+                        <p className="text-[11px] text-neutral-500 sm:mb-2 group-hover:text-neutral-300 transition-colors">Add to orbit</p>
                         {/* The tagline is dropped on phones, where slots sit two per row. */}
-                        <p className="hidden sm:block text-[10px] text-neutral-400 font-serif italic leading-snug">{category.sub}</p>
+                        <p className="hidden sm:block text-[13px] text-neutral-400 font-serif italic leading-snug">{category.sub}</p>
                     </div>
-                    <div className="w-6 h-6 shrink-0 rounded-full bg-neutral-900/80 group-hover:bg-neutral-800 flex items-center justify-center text-neutral-500 group-hover:text-purple-400 transition-colors">
+                    <div className="w-6 h-6 shrink-0 rounded-full bg-neutral-900/80 group-hover:bg-neutral-800 flex items-center justify-center text-neutral-500 group-hover:text-indigo-300 transition-colors">
                         <Icon name="plus" size={12} />
                     </div>
                 </div>
@@ -515,15 +509,15 @@ const MovieItem = ({ movie, onToggle, onDelete, onEdit, onUpdate }) => {
     };
 
     return (
-        <div className={`flex flex-col gap-1.5 p-3.5 rounded-xl border transition-all duration-300 group card-enter ${movie.watched ? 'bg-neutral-900/20 border-neutral-800/40' : 'lift bg-neutral-900/60 border-neutral-800 hover:border-indigo-500/30 hover:shadow-[0_0_15px_rgba(99,102,241,0.05)]'}`}>
+        <div className={`flex flex-col gap-1.5 p-3.5 rounded-2xl border transition-[transform,background-color,border-color] duration-300 group card-enter ${movie.watched ? 'bg-white/[0.015] border-white/[0.05]' : 'lift bg-white/[0.04] border-white/10 hover:border-white/20'}`}>
             <div className="flex items-center gap-3 relative">
                 <button onClick={handleToggleClick} aria-label={movie.watched ? "Mark as not watched" : "Mark as watched"} className="press group/chk -m-1.5 flex-shrink-0 w-8 h-8 flex items-center justify-center">
-                    <span className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-400 border-indigo-400 text-neutral-950 shadow-[0_0_10px_rgba(129,140,248,0.3)]') : 'border-neutral-600 text-transparent [@media(hover:none)]:text-neutral-600 group-hover/chk:border-indigo-400 group-hover/chk:text-indigo-400/50'}`}>
+                    <span className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${movie.watched ? (toggleConfirm ? 'bg-red-500 border-red-500 text-[#fff]' : 'bg-indigo-300 border-indigo-300 text-neutral-950') : 'border-neutral-600 text-transparent [@media(hover:none)]:text-neutral-600 group-hover/chk:border-indigo-400 group-hover/chk:text-indigo-400/50'}`}>
                         <Icon name="check" size={12} className="currentColor" />
                     </span>
                 </button>
                 {toggleConfirm && movie.watched && (
-                    <span className="absolute -top-6 left-0 text-[10px] font-bold text-red-400 bg-neutral-900 px-2 py-1 rounded shadow-lg border border-red-500/20 whitespace-nowrap z-20 animate-in fade-in slide-in-from-bottom-2">TAP AGAIN: CLEARS RATING & NOTE</span>
+                    <span className="absolute -top-6 left-0 text-[11px] font-medium text-red-300 bg-neutral-900 px-2 py-1 rounded-md shadow-lg border border-red-500/20 whitespace-nowrap z-20 animate-in fade-in slide-in-from-bottom-2">Tap again: clears rating & note</span>
                 )}
 
                 {isEditingTitle ? (
@@ -577,7 +571,7 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
     };
 
     return (
-        <div className="glass lift flex flex-col gap-3 p-4 bg-neutral-900/30 hover:bg-neutral-900/60 border border-neutral-800/50 hover:border-neutral-700/60 rounded-2xl transition-all duration-300 group card-enter">
+        <div className="surface lift flex flex-col gap-3 p-4 rounded-[20px] transition-transform duration-300 group card-enter">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                     <div className="mt-0.5 w-5 h-5 rounded-full bg-neutral-800/50 border border-neutral-700 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.05)]">
@@ -605,9 +599,9 @@ const ArchivedItem = ({ item, onRestore, onUpdate, onPrint }) => {
                         aria-label={restoreConfirm ? "Tap again to restore (clears rating and note)" : "Restore to board"}
                     >
                         <Icon name="undo" size={12} />
-                        {restoreConfirm && <span className="text-[10px] font-bold uppercase tracking-wider">Tap again: clears rating & note</span>}
+                        {restoreConfirm && <span className="text-[11px] font-medium">Tap again: clears rating & note</span>}
                     </Button>
-                    <span className="text-[10px] font-mono font-medium text-neutral-500 bg-neutral-950/80 px-2.5 py-1 rounded-md border border-neutral-800/80 whitespace-nowrap tracking-tight">{memoryDate(item)}</span>
+                    <span className="text-[11px] text-neutral-500 whitespace-nowrap tabular-nums">{memoryDate(item)}</span>
                 </div>
             </div>
 
@@ -642,7 +636,7 @@ const PrintCard = ({ item, cardRef }) => (
                 padding: '56px 48px',
                 background: '#faf7f0',
                 color: '#1a1a1a',
-                fontFamily: "'Outfit', sans-serif",
+                fontFamily: "'Geist', sans-serif",
                 border: '2px solid #1a1a1a',
                 boxSizing: 'border-box',
                 position: 'relative',
@@ -658,11 +652,11 @@ const PrintCard = ({ item, cardRef }) => (
                         <div style={{ fontSize: '22px', color: '#c9a227', margin: '18px 0' }}>
                             {'★'.repeat(item.rating || 0)}{'☆'.repeat(5 - (item.rating || 0))}
                         </div>
-                        <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: '26px', lineHeight: 1.5, margin: 0 }}>
+                        <div style={{ fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: '26px', lineHeight: 1.5, margin: 0 }}>
                             “{item.text}”
                         </div>
                         {item.comment && (
-                            <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: '17px', lineHeight: 1.6, color: '#4a4438', borderTop: '1px solid #c9c2b3', paddingTop: '22px', marginTop: '28px', whiteSpace: 'pre-wrap' }}>
+                            <div style={{ fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: '17px', lineHeight: 1.6, color: '#4a4438', borderTop: '1px solid #c9c2b3', paddingTop: '22px', marginTop: '28px', whiteSpace: 'pre-wrap' }}>
                                 {item.comment}
                             </div>
                         )}
@@ -696,8 +690,10 @@ const CosmicBackground = () => {
 
     return (
         <div className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[color:var(--sky-1)] via-[color:var(--sky-2)] to-[color:var(--sky-3)] overflow-hidden">
+            <div className="sky-night absolute inset-0">
             {/* Deep space aurora drift */}
             <div className="absolute -inset-10 bg-aurora opacity-60" />
+
 
             {/* Base static stars to prevent empty sky */}
             <div className="bg-star-layer bg-layer-base opacity-40" />
@@ -724,16 +720,31 @@ const CosmicBackground = () => {
                     />
                 ))}
             </div>
+            </div>
 
             <DayScene />
         </div>
     );
 };
 
+// Fades a block up out of a soft blur the first time it scrolls into view (once; nothing animates after).
+const Reveal = ({ as: Tag = 'div', delay = 0, className = '', children, ...props }) => {
+    const ref = useRef(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        if (!('IntersectionObserver' in window)) { el.classList.add('is-in'); return; }
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect(); } }, { rootMargin: '0px 0px -8% 0px' });
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
+    return <Tag ref={ref} className={`reveal ${className}`} style={{ '--reveal-delay': `${delay}s` }} {...props}>{children}</Tag>;
+};
+
 // Shared frame for the screens shown before the board: sign-in, no-access and passcode.
 const GateCard = ({ title, subtitle, icon = 'lock', children }) => (
     <div className="min-h-dvh w-full flex items-center justify-center relative z-10 px-6">
-        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="w-full max-w-sm bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
+        <SpotlightCard spotlightColor="rgb(var(--c-accent)/0.1)" className="surface w-full max-w-sm rounded-[28px] p-8 md:p-10">
             <div className="relative z-10 flex flex-col items-center text-center">
                 <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800/50 mb-6">
                     <Icon name={icon} size={22} className="text-accent" />
@@ -1134,7 +1145,7 @@ export default function MemoryBook() {
 
     const handleCompleteShared = (categoryId, item) => {
         const category = CATEGORIES.find(c => c.id === categoryId);
-        return archiveItem(docRef('sharedItems', categoryId), { text: item.text, createdAt: item.createdAt, ...keepAuthor(item), category: category ? category.label : 'SHARED', categoryId, source: 'shared' });
+        return archiveItem(docRef('sharedItems', categoryId), { text: item.text, createdAt: item.createdAt, ...keepAuthor(item), category: category ? category.label.toUpperCase() : 'SHARED', categoryId, source: 'shared' });
     };
 
     // Fills a shared slot inside a transaction, so if you both fill the same slot at the same
@@ -1161,7 +1172,7 @@ export default function MemoryBook() {
             return moveItem(archivedRef, BOARD_COLLECTIONS[item.source], { text: item.text, ...keepAuthor(item), date: new Date().toISOString(), createdAt: item.createdAt || Date.now() });
         }
         // Newer memories remember their category's id; older ones only have its display name.
-        const category = CATEGORIES.find(c => c.id === item.categoryId) || CATEGORIES.find(c => c.label === item.category);
+        const category = CATEGORIES.find(c => c.id === item.categoryId) || CATEGORIES.find(c => c.label.toUpperCase() === item.category);
         if (item.source === 'shared' && category) {
             return placeInSharedSlot(category.id, item.text, { moveFrom: archivedRef, createdAt: item.createdAt || Date.now(), author: keepAuthor(item) });
         }
@@ -1295,10 +1306,10 @@ export default function MemoryBook() {
         : null;
 
     return (
-        <div className="min-h-dvh w-full bg-neutral-950 text-neutral-200 text-left overflow-x-hidden relative selection:bg-purple-500/30 selection:text-white" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="min-h-dvh w-full bg-neutral-950 text-neutral-200 text-left overflow-x-hidden relative selection:bg-purple-500/30 selection:text-white" style={{ fontFamily: "'Geist', sans-serif" }}>
             <style>{`
-        .font-serif { font-family: 'Playfair Display', serif !important; }
-        .font-sans { font-family: 'Outfit', sans-serif !important; }
+        .font-serif { font-family: 'Instrument Serif', serif !important; }
+        .font-sans { font-family: 'Geist', sans-serif !important; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgb(var(--c-neutral-800)); border-radius: 4px; }
@@ -1354,7 +1365,8 @@ export default function MemoryBook() {
         }
 
         /* Micro-interactions: a little squish when pressed, a gentle lift on hover. */
-        .press:active { transform: scale(0.94); }
+        .press { transition-timing-function: var(--ease-out); }
+        .press:active { transform: scale(0.95); transition-duration: .08s; }
         @media (hover: hover) and (pointer: fine) {
           .lift:hover { transform: translateY(-2px); }
         }
@@ -1370,6 +1382,10 @@ export default function MemoryBook() {
         }
         .glow-border:hover::before, .glow-border:focus-within::before { opacity: 1; }
 
+        @keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+        .drawer-in { animation: drawer-in .55s var(--ease-out); }
+        @keyframes tick-in { from { opacity: .25; transform: translateY(-0.28em); } to { opacity: 1; transform: none; } }
+        .tick { display: inline-block; animation: tick-in .5s var(--ease-out); }
         @keyframes hero-shimmer { to { background-position: 200% center; } }
         .hero-shimmer { background-size: 200% auto; animation: hero-shimmer 9s linear infinite; }
 
@@ -1397,7 +1413,7 @@ export default function MemoryBook() {
 
         /* Phones set to "Reduce motion": keep the sky still (also easier on the battery). */
         @media (prefers-reduced-motion: reduce) {
-          .bg-aurora, .bg-star-layer, .card-enter, .animate-in, .animate-pulse, .hero-shimmer, .empty-float, .garland span { animation: none !important; }
+          .bg-aurora, .bg-star-layer, .card-enter, .tick, .drawer-in, .animate-in, .animate-pulse, .hero-shimmer, .empty-float, .garland span { animation: none !important; }
           .press:active, .lift:hover { transform: none; }
           .meteor-shower { display: none; }
         }
@@ -1406,9 +1422,9 @@ export default function MemoryBook() {
 
         .bg-aurora {
           background-image: 
-            radial-gradient(ellipse 70% 60% at 80% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 70%),
-            radial-gradient(ellipse 70% 60% at 20% 100%, rgba(45, 212, 191, 0.1) 0%, transparent 70%),
-            radial-gradient(ellipse 60% 60% at 50% 50%, rgba(251, 191, 36, 0.05) 0%, transparent 70%);
+            radial-gradient(ellipse 60% 50% at 85% 5%, rgba(129, 140, 248, 0.16) 0%, transparent 70%),
+            radial-gradient(ellipse 70% 55% at 10% 95%, rgba(56, 189, 248, 0.08) 0%, transparent 70%),
+            radial-gradient(ellipse 50% 40% at 45% 40%, rgba(167, 139, 250, 0.05) 0%, transparent 70%);
           animation: drift 20s ease-in-out infinite;
         }
 
@@ -1482,14 +1498,26 @@ export default function MemoryBook() {
           box-shadow: 0 0 6px 2px rgba(255, 244, 214, 0.55);
         }
 
-        /* Light theme = daytime: the night layers step aside for the day scene. */
-        .day-scene { display: none; }
-        html[data-theme="light"] .day-scene { display: block; }
-        html[data-theme="light"] .bg-aurora, html[data-theme="light"] .bg-star-layer, html[data-theme="light"] .meteor-shower { display: none; }
       `}</style>
 
             {/* Dynamic Cosmic Background */}
             <CosmicBackground />
+            {/* The moon hangs over the hero and scrolls away with it: soft halo, a disc lit from the upper left, faint maria. */}
+            <div className="sky-night absolute right-[7%] top-[15vh] w-[clamp(64px,9vw,128px)] aspect-square pointer-events-none" aria-hidden="true">
+                <div className="moon-halo absolute -inset-[160%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(199,210,254,0.16) 0%, rgba(165,180,252,0.07) 28%, rgba(165,180,252,0) 62%)' }} />
+                <svg viewBox="0 0 100 100" className="relative w-full h-full" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="moon-lit" cx="0.36" cy="0.32" r="0.75">
+                            <stop offset="0" stopColor="#fbf8ef" /><stop offset="0.55" stopColor="#e7e2d2" /><stop offset="1" stopColor="#b9b4a6" />
+                        </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="48" fill="url(#moon-lit)" />
+                    <g fill="#a9a493" opacity="0.32">
+                        <ellipse cx="38" cy="40" rx="13" ry="10" /><ellipse cx="60" cy="58" rx="9" ry="7" /><ellipse cx="52" cy="30" rx="6" ry="5" /><circle cx="68" cy="38" r="4" /><circle cx="34" cy="66" r="5" />
+                    </g>
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="#fffdf6" strokeOpacity="0.35" strokeWidth="0.8" />
+                </svg>
+            </div>
 
             {/* Hidden template captured to an image when printing a memory */}
             <PrintCard item={printItem} cardRef={printCardRef} />
@@ -1498,18 +1526,20 @@ export default function MemoryBook() {
             {gate || (
             <>
             {/* Top Navigation */}
-            <nav inert={isVaultOpen} className="border-b border-white/5 bg-space/50 backdrop-blur-2xl sticky top-0 z-40">
+            <nav inert={isVaultOpen} className="border-b border-white/[0.06] bg-space/60 backdrop-blur-xl sticky top-0 z-40">
                 {showTree && (
                     <div className="garland" aria-hidden="true">
                         {Array.from({ length: 36 }, (_, i) => <span key={i} />)}
                     </div>
                 )}
-                <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+                <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-purple-500/30 via-indigo-500/20 to-amber-400/20 border border-white/10 flex items-center justify-center shadow-[0_0_14px_rgb(var(--c-purple-500)/0.25)]">
-                            <Icon name="sparkles" size={14} className="text-white" />
-                        </div>
-                        <span className="text-[10px] sm:text-[11px] leading-snug font-bold tracking-[0.15em] sm:tracking-[0.2em] text-neutral-300">{"ANK & AMY'S MEMORY BOOK"}</span>
+                        <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0" aria-hidden="true">
+                            <circle cx="11" cy="14" r="7.5" fill="#fcd34d" />
+                            <circle cx="17" cy="14" r="7.5" fill="#c7d2fe" fillOpacity="0.92" />
+                            <path d="M14 8.4a7.5 7.5 0 0 1 0 11.2a7.5 7.5 0 0 1 0-11.2z" fill="#fff7d6" />
+                        </svg>
+                        <span className="font-serif text-lg sm:text-xl leading-none text-white whitespace-nowrap">Ank <span className="italic text-neutral-400">&amp;</span> Amy</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={() => setIsVaultOpen(true)} aria-label="Open Dream Vault" className="gap-2 text-neutral-300 border-white/10 rounded-full px-3 min-[380px]:px-4 shrink-0">
@@ -1528,22 +1558,25 @@ export default function MemoryBook() {
 
             {christmas && <Suspense fallback={null}><SantaDelivery /></Suspense>}
 
-            <main inert={isVaultOpen} className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-14 lg:space-y-24">
+            <main inert={isVaultOpen} className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-10 lg:py-16 relative z-10 space-y-16 lg:space-y-28">
 
                 {/* Hero Section */}
-                <section className="flex flex-col max-w-4xl card-enter">
-                    <TimeTogether startDate={START_DATE} />
-                    <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-serif tracking-tight text-white leading-[1.1] mb-6 md:mb-8">
-                        Two people, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-400 to-indigo-400 hero-shimmer">one unfolding universe.</span>
+                <section className="flex flex-col max-w-5xl pt-6 sm:pt-12 lg:pt-16 pb-4">
+                    <h1 className="font-serif text-white text-[3.3rem] sm:text-7xl md:text-8xl lg:text-[6.4rem] leading-[0.95] tracking-[-0.02em]">
+                        <span className="rise block" style={{ '--d': '0.05s' }}>Two people,</span>
+                        <span className="rise block italic" style={{ '--d': '0.2s', color: 'var(--headline-accent)' }}>one unfolding universe.</span>
                     </h1>
-                    <p className="text-base sm:text-lg md:text-xl text-neutral-400 font-serif italic leading-relaxed border-l-[3px] border-purple-500/30 pl-4 sm:pl-6 py-1">
-                        The sun dreams of tomorrow. The moon remembers yesterday.<br />Together, we build today.
+                    <p className="rise mt-7 md:mt-9 max-w-xl text-lg md:text-xl text-neutral-400 leading-relaxed" style={{ '--d': '0.4s' }}>
+                        The sun dreams of tomorrow. The moon remembers yesterday. Together, we build today.
                     </p>
+                    <div className="rise mt-9 md:mt-12" style={{ '--d': '0.55s' }}>
+                        <TimeTogether startDate={START_DATE} />
+                    </div>
                 </section>
 
                 {showTree && (
-                    <section className="card-enter">
-                        <SpotlightCard className="p-6 sm:p-10" spotlightColor="rgba(253, 230, 138, 0.08)">
+                    <Reveal as="section">
+                        <SpotlightCard className="surface rounded-[28px] p-6 sm:p-10" spotlightColor="rgba(253, 230, 138, 0.06)">
                             <Suspense fallback={<div className="min-h-[560px]" aria-hidden="true" />}>
                                 <DecorateTree
                                     items={treeDecorations}
@@ -1555,15 +1588,15 @@ export default function MemoryBook() {
                                 />
                             </Suspense>
                         </SpotlightCard>
-                    </section>
+                    </Reveal>
                 )}
 
                 {/* 3-Column Board Layout */}
-                <section className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr_1fr] gap-6 lg:gap-8 items-stretch">
+                <Reveal as="section" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr_1fr] gap-5 lg:gap-7 items-stretch">
 
                     <PersonalBoard
                         className="order-2 lg:order-1"
-                        title="Ank's Orbit" subtitle="GUIDED BY HER LIGHT" iconName="moon"
+                        title="Ank's Orbit" subtitle="Guided by her light" iconName="moon"
                         themeColor="rgb(var(--c-indigo-300))" glowColor="rgba(165, 180, 252, 0.12)"
                         inputPlaceholder="What's our next memory?"
                         items={ankItems}
@@ -1573,11 +1606,11 @@ export default function MemoryBook() {
                         onEdit={(itemId, text) => run(() => updateDoc(docRef('ankItems', itemId), { text }))}
                     />
 
-                    <SpotlightCard spotlightColor="rgba(45, 212, 191, 0.1)" className="glow-border order-1 lg:order-2 bg-neutral-950/80 border border-neutral-800/80 rounded-3xl p-4 sm:p-8 lg:p-10 flex flex-col relative shadow-2xl backdrop-blur-xl">
+                    <SpotlightCard spotlightColor="rgba(45, 212, 191, 0.1)" className="surface order-1 lg:order-2 rounded-[28px] p-4 sm:p-8 lg:p-10 flex flex-col relative">
                         <div className="relative z-10 flex flex-col h-full">
                             <div className="mb-5 sm:mb-8 mt-2 sm:mt-0 text-center">
-                                <h2 className="text-3xl lg:text-4xl font-serif text-white tracking-tight">Where our orbits meet.</h2>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-cyan-400/80 uppercase mt-3 block">THE CENTER OF GRAVITY</span>
+                                <h2 className="text-[2.2rem] lg:text-5xl leading-none font-serif text-white">Where our orbits meet.</h2>
+                                <p className="mt-2.5 text-sm text-neutral-400 font-serif italic">The center of gravity</p>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 flex-1">
@@ -1596,7 +1629,7 @@ export default function MemoryBook() {
 
                     <PersonalBoard
                         className="order-3 lg:order-3"
-                        title="Amy's Orbit" subtitle="ANCHORED BY HIS GRAVITY" iconName="sun"
+                        title="Amy's Orbit" subtitle="Anchored by his gravity" iconName="sun"
                         themeColor="rgb(var(--c-amber-300))" glowColor="rgba(251, 191, 36, 0.1)"
                         inputPlaceholder="What's our next memory?"
                         items={amyItems}
@@ -1605,24 +1638,20 @@ export default function MemoryBook() {
                         onDelete={(itemId) => deleteWithUndo('amyItems', amyItems.find(i => i.id === itemId))}
                         onEdit={(itemId, text) => run(() => updateDoc(docRef('amyItems', itemId), { text }))}
                     />
-                </section>
+                </Reveal>
 
                 {/* Movies Vault */}
-                <SpotlightCard spotlightColor="rgba(99, 102, 241, 0.1)" className="glow-border bg-neutral-950/60 border border-neutral-800/80 rounded-3xl p-5 sm:p-6 lg:p-10 backdrop-blur-md">
+                <Reveal>
+                <SpotlightCard spotlightColor="rgba(99, 102, 241, 0.1)" className="surface rounded-[28px] p-5 sm:p-7 lg:p-10">
                     <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between mb-6 md:mb-10 gap-5 md:gap-6">
                         <div>
-                            <div className="flex items-center gap-2 mb-3">
-                                <div className="p-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20">
-                                    <Icon name="film" size={14} className="text-indigo-400" />
-                                </div>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-indigo-300 uppercase">SHARED WATCHLIST</span>
-                            </div>
-                            <h2 className="text-4xl font-serif text-white tracking-tight">Movies Vault</h2>
+                            <h2 className="text-[2.6rem] lg:text-5xl leading-none font-serif text-white">Movies Vault</h2>
+                            <p className="mt-2.5 text-sm text-neutral-400 font-serif italic">Our shared watchlist</p>
                         </div>
 
                         <form onSubmit={(e) => { e.preventDefault(); if (movieInput.trim()) { run(() => addDoc(getColRef('movies'), { title: movieInput.trim(), ...byMe(), watched: false, createdAt: Date.now() })); setMovieInput(''); } }} className="flex gap-2 w-full md:w-auto relative group">
-                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px] bg-neutral-900/80 border-neutral-800 focus-visible:ring-indigo-500" />
-                            <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="h-10 px-4 rounded-lg flex items-center justify-center bg-indigo-500 text-[#fff] hover:bg-indigo-400 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <Input value={movieInput} onChange={(e) => setMovieInput(e.target.value)} placeholder="Add a movie..." aria-label="Add a movie" className="md:w-[300px]" />
+                            <button type="submit" aria-label="Add movie" disabled={!movieInput.trim()} className="press h-11 w-11 shrink-0 rounded-full flex items-center justify-center bg-white text-neutral-950 hover:bg-neutral-200 disabled:opacity-40 disabled:pointer-events-none transition-colors">
                                 <Icon name="plus" size={16} />
                             </button>
                         </form>
@@ -1639,39 +1668,33 @@ export default function MemoryBook() {
                             />
                         ))}
                         {movies.length === 0 && (
-                            <div className="col-span-full flex flex-col items-center gap-3 text-sm text-neutral-500 italic text-center py-12 border border-dashed border-neutral-800/60 rounded-2xl">
+                            <div className="col-span-full flex flex-col items-center gap-3 text-lg text-neutral-400 font-serif italic text-center py-12 border border-dashed border-white/10 rounded-[20px]">
                                 <Icon name="film" size={22} className="text-indigo-400/70 empty-float" />
                                 The cinematic universe is empty.
                             </div>
                         )}
                     </div>
                 </SpotlightCard>
+                </Reveal>
 
                 {/* Hall of Fame */}
-                <section className="bg-transparent relative">
+                <Reveal as="section" className="relative">
                     <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 md:mb-8 gap-5 md:gap-6 md:pb-6">
                         <div>
-                            <div className="flex items-center gap-2 mb-3">
-                                <div className="p-1.5 rounded-md bg-amber-400/10 border border-amber-400/20">
-                                    <Icon name="star" size={14} className="text-amber-300" />
-                                </div>
-                                <span className="text-[10px] tracking-[0.2em] font-bold text-amber-300 uppercase">HALL OF FAME</span>
-                            </div>
-                            <h2 className="text-4xl lg:text-5xl font-serif text-white tracking-tight">
-                                Our Constellations.
-                            </h2>
+                            <h2 className="text-[2.8rem] lg:text-6xl leading-none font-serif text-white">Our Constellations.</h2>
+                            <p className="mt-2.5 text-sm text-neutral-400 font-serif italic">Everything we have done together</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <input ref={fileInputRef} type="file" accept=".txt,.json,application/json,text/plain" onChange={handleImportFile} className="hidden" />
                             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2 text-neutral-300 border-white/10 rounded-full px-4">
-                                <Icon name="upload" size={12} /> Import Backup
+                                <Icon name="upload" size={12} /> Import backup
                             </Button>
                             <Button variant="outline" size="sm" onClick={handleExportBackup} className="gap-2 text-neutral-300 border-white/10 rounded-full px-4">
-                                <Icon name="download" size={12} /> Export Backup
+                                <Icon name="download" size={12} /> Export backup
                             </Button>
                             <div className="px-5 py-2.5 rounded-full border border-white/10 bg-neutral-900/50 backdrop-blur-md flex items-center gap-2 shadow-xl">
                                 <Icon name="star" size={14} className="text-accent" />
-                                <span className="text-xs font-bold tracking-wide text-neutral-200">{archivedItems.length} {archivedItems.length === 1 ? 'STAR' : 'STARS'}</span>
+                                <span className="text-xs font-medium text-neutral-200 tabular-nums">{archivedItems.length} {archivedItems.length === 1 ? 'star' : 'stars'}</span>
                             </div>
                         </div>
                     </div>
@@ -1681,7 +1704,7 @@ export default function MemoryBook() {
                     )}
 
                     {archivedItems.length > 0 && (
-                        <div className="glass flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 bg-neutral-900/40 backdrop-blur-xl rounded-2xl border border-white/5 shadow-2xl">
+                        <div className="surface flex flex-col md:flex-row gap-3 md:gap-4 mb-8 md:mb-12 p-4 md:p-5 rounded-2xl">
                             <div className="relative flex-1">
                                 <Icon name="search" size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
                                 <Input type="text" placeholder="Search memories..." aria-label="Search memories" value={archiveSearch} onChange={(e) => setArchiveSearch(e.target.value)} className="pl-11 bg-neutral-950/80 border-neutral-800/80 h-11" />
@@ -1706,17 +1729,16 @@ export default function MemoryBook() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 md:gap-y-10">
                         {Object.keys(groupedArchive).length === 0 ? (
-                            <div className="glass col-span-full flex flex-col items-center gap-3 text-center py-20 text-neutral-500 border border-dashed border-neutral-800/60 rounded-3xl bg-neutral-900/20 backdrop-blur-sm">
+                            <div className="col-span-full flex flex-col items-center gap-3 text-center py-20 text-neutral-400 font-serif italic text-lg border border-dashed border-white/10 rounded-[28px]">
                                 <Icon name={archivedItems.length === 0 ? 'sparkles' : 'search'} size={22} className="text-accent/70 empty-float" />
                                 {archivedItems.length === 0 ? "The sky is waiting for its first star." : "No memories found matching your search."}
                             </div>
                         ) : (
                             Object.entries(groupedArchive).map(([categoryName, items]) => (
                                 <div key={categoryName} className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                                    <div className="flex items-center gap-4 mb-6">
-                                        <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-neutral-700 to-transparent" />
-                                        <h4 className="text-[10px] font-bold tracking-[0.2em] text-neutral-400 uppercase">{categoryName}</h4>
-                                        <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-neutral-700 to-transparent" />
+                                    <div className="flex items-baseline gap-3 mb-5 pb-3 border-b border-white/[0.08]">
+                                        <h3 className="font-serif text-2xl text-white capitalize">{categoryName.toLowerCase()}</h3>
+                                        <span className="text-xs text-neutral-500 tabular-nums">{items.length}</span>
                                     </div>
                                     <div className="space-y-4">
                                         {items.map(item => (
@@ -1732,18 +1754,18 @@ export default function MemoryBook() {
                             ))
                         )}
                     </div>
-                </section>
+                </Reveal>
             </main>
 
             {/* Idea Vault Modal */}
             {isVaultOpen && (
                 <div className="fixed inset-0 z-50 flex justify-end">
                     <div className="absolute inset-0 bg-neutral-950/60 backdrop-blur-sm transition-opacity" onClick={() => setIsVaultOpen(false)} />
-                    <div role="dialog" aria-modal="true" aria-labelledby="dream-vault-title" className="w-full max-w-md h-full bg-neutral-950/95 border-l border-white/10 relative flex flex-col shadow-2xl animate-in slide-in-from-right duration-300">
-                        <div className="p-6 sm:p-8 border-b border-white/5 flex items-center justify-between bg-gradient-to-b from-purple-500/5 to-transparent">
+                    <div role="dialog" aria-modal="true" aria-labelledby="dream-vault-title" className="w-full max-w-md h-full bg-space/95 border-l border-white/10 relative flex flex-col shadow-2xl drawer-in">
+                        <div className="p-6 sm:p-8 border-b border-white/[0.06] flex items-center justify-between">
                             <div>
-                                <h3 id="dream-vault-title" className="text-2xl font-serif text-white mb-1">Dream Vault</h3>
-                                <p className="text-xs tracking-wide text-purple-300/70 uppercase font-bold">Future Memories & Ideas</p>
+                                <h3 id="dream-vault-title" className="text-4xl leading-none font-serif text-white mb-1.5">Dream Vault</h3>
+                                <p className="text-sm text-neutral-400 font-serif italic">Future memories and ideas</p>
                             </div>
                             <Button ref={vaultCloseRef} variant="ghost" size="icon" onClick={() => setIsVaultOpen(false)} aria-label="Close Dream Vault" className="h-10 w-10 text-neutral-400 rounded-full hover:bg-white/10"><Icon name="x" size={20} /></Button>
                         </div>
@@ -1751,14 +1773,14 @@ export default function MemoryBook() {
                         <div className="p-6 sm:p-8 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                             <form onSubmit={(e) => { e.preventDefault(); const val = e.target.elements.idea.value.trim(); if (val) { run(() => addDoc(getColRef('ideaVault'), { text: val, ...byMe(), createdAt: Date.now() })); e.target.reset(); } }} className="mb-8 flex gap-3">
                                 <Input name="idea" placeholder="Drop a new idea..." aria-label="New idea" className="bg-neutral-900/50 border-neutral-800" />
-                                <button type="submit" aria-label="Add idea" className="h-10 px-4 shrink-0 rounded-lg flex items-center justify-center bg-purple-500 text-[#fff] hover:bg-purple-400 transition-all shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                                <button type="submit" aria-label="Add idea" className="press h-11 w-11 shrink-0 rounded-full flex items-center justify-center bg-white text-neutral-950 hover:bg-neutral-200 transition-colors">
                                     <Icon name="plus" size={16} />
                                 </button>
                             </form>
 
                             <div className="space-y-4">
                                 {ideaVault.map(item => (
-                                    <SpotlightCard key={item.id} spotlightColor="rgba(255,255,255,0.05)" className="bg-neutral-900/40 border border-neutral-800/80 rounded-2xl p-5 group card-enter">
+                                    <SpotlightCard key={item.id} spotlightColor="rgba(255,255,255,0.05)" className="surface rounded-[20px] p-5 group card-enter">
                                         <p className="text-sm text-neutral-200 mb-5 leading-relaxed">{item.text}<PersonTag name={item.addedBy} /></p>
                                         <div className="flex flex-wrap gap-2">
                                             <Button variant="outline" size="sm" onClick={() => moveItem(docRef('ideaVault', item.id), 'ankItems', { text: item.text, ...keepAuthor(item), date: new Date().toISOString(), createdAt: Date.now() })} className="h-8 text-xs bg-neutral-950/50 gap-2 border-indigo-500/20 hover:border-indigo-500/50 hover:text-indigo-300 rounded-lg"><Icon name="moon" size={12} /> Ank</Button>
@@ -1777,7 +1799,7 @@ export default function MemoryBook() {
                                                 {CATEGORIES.map(cat => {
                                                     const isFull = !!sharedItems[cat.id];
                                                     return (
-                                                        <button key={cat.id} disabled={isFull} onClick={() => { setSharedMenuFor(null); placeInSharedSlot(cat.id, item.text, { moveFrom: docRef('ideaVault', item.id), fromVault: true, author: keepAuthor(item) }); }} className="text-left px-3 py-2.5 text-[11px] tracking-wide text-neutral-300 bg-neutral-950/50 border border-neutral-800 hover:border-cyan-400/40 hover:text-white rounded-lg disabled:opacity-30 flex justify-between items-center gap-2 transition-colors">
+                                                        <button key={cat.id} disabled={isFull} onClick={() => { setSharedMenuFor(null); placeInSharedSlot(cat.id, item.text, { moveFrom: docRef('ideaVault', item.id), fromVault: true, author: keepAuthor(item) }); }} className="text-left px-3 py-2.5 text-[13px] text-neutral-300 bg-white/[0.03] border border-white/10 hover:border-indigo-300/40 hover:text-white rounded-lg disabled:opacity-30 flex justify-between items-center gap-2 transition-colors">
                                                             {cat.label} {isFull && <Icon name="lock" size={12} className="shrink-0" />}
                                                         </button>
                                                     );
@@ -1786,7 +1808,7 @@ export default function MemoryBook() {
                                         )}
                                     </SpotlightCard>
                                 ))}
-                                {ideaVault.length === 0 && <div className="text-center text-neutral-400 text-xs py-12 border border-dashed border-neutral-800/50 rounded-2xl bg-neutral-900/20">The vault is empty.</div>}
+                                {ideaVault.length === 0 && <div className="text-center text-neutral-400 font-serif italic text-lg py-12 border border-dashed border-white/10 rounded-[20px]">The vault is empty.</div>}
                             </div>
                         </div>
                     </div>

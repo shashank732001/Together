@@ -304,8 +304,8 @@ export default function DecorateTree({ items, myName, onAdd, onRemove, onMove, T
 
     const header = (
         <div>
-            <span className="text-[10px] tracking-[0.25em] font-bold text-emerald-300/90 uppercase">Decorate it together</span>
-            <h2 className="text-3xl font-serif text-white tracking-tight mt-2">Our Christmas tree</h2>
+            <h2 className="text-[2.6rem] lg:text-5xl leading-none font-serif text-white">Our Christmas tree</h2>
+            <p className="mt-2.5 text-sm text-neutral-400 font-serif italic">Decorated together</p>
             <p className="text-sm text-neutral-400 mt-2 leading-relaxed">
                 Choose a decoration and tap a branch to hang it. Tap anything on the tree to see who hung it, and when.
             </p>
