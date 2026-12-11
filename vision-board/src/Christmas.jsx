@@ -143,9 +143,18 @@ const SkyScene = () => (
         <div className="absolute top-[-120px] left-1/2 -translate-x-1/2 w-[900px] h-[600px] rounded-full bg-[radial-gradient(closest-side,rgba(251,191,36,0.10),transparent)]" />
         <div className="absolute top-[30%] left-[-10%] w-[620px] h-[620px] -translate-x-[100px] -translate-y-[100px] bg-[radial-gradient(closest-side,rgba(16,185,129,0.10),transparent)]" />
         <div className="absolute top-[10%] right-[-8%] w-[580px] h-[580px] translate-x-[100px] -translate-y-[100px] bg-[radial-gradient(closest-side,rgba(244,63,94,0.10),transparent)]" />
-        <div className="absolute top-16 right-[9%] w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#fffbeb] to-[#fde68a] shadow-[0_0_80px_30px_rgba(253,230,138,0.25)]">
-            <div className="absolute top-[28%] left-[30%] w-[16%] h-[16%] rounded-full bg-amber-900/10" />
-            <div className="absolute top-[55%] left-[55%] w-[11%] h-[11%] rounded-full bg-amber-900/10" />
+        {/* Christmas moon: warmer than the home page's, same construction (lit disc, faint maria, wide halo). */}
+        <div className="absolute top-16 right-[9%] w-20 h-20 sm:w-28 sm:h-28">
+            <div className="absolute -inset-[140%] rounded-full bg-[radial-gradient(circle,rgba(253,230,138,0.2)_0%,rgba(253,230,138,0.06)_30%,rgba(253,230,138,0)_62%)]" />
+            <svg viewBox="0 0 100 100" className="relative w-full h-full">
+                <defs>
+                    <radialGradient id="xmas-moon" cx="0.36" cy="0.32" r="0.75">
+                        <stop offset="0" stopColor="#fffdf3" /><stop offset="0.55" stopColor="#fbefc8" /><stop offset="1" stopColor="#d9c48e" />
+                    </radialGradient>
+                </defs>
+                <circle cx="50" cy="50" r="48" fill="url(#xmas-moon)" />
+                <g fill="#b89b5c" opacity="0.22"><ellipse cx="38" cy="40" rx="13" ry="10" /><ellipse cx="60" cy="58" rx="9" ry="7" /><circle cx="68" cy="38" r="4" /><circle cx="34" cy="66" r="5" /></g>
+            </svg>
         </div>
         {/* Silhouette passing in front of the moon (moon centre ≈ 104px / 120px from the top). */}
         <div className="sky-santa absolute top-[82px] sm:top-[96px] left-0">
@@ -203,18 +212,18 @@ const MemoryModal = ({ memories, index, onClose, onNav }) => {
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="memory-title">
             <div className="absolute inset-0 bg-[#02040a]/75 backdrop-blur-md modal-fade" onClick={onClose} />
-            <div className="modal-pop relative w-full sm:max-w-xl max-h-[88dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-white/10 bg-[#0c1626]/95 shadow-[0_40px_120px_rgba(0,0,0,0.7)] overflow-hidden">
+            <div className="modal-pop relative w-full sm:max-w-xl max-h-[88dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0)_40%),#0b1524]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_40px_120px_rgba(0,0,0,0.7)] overflow-hidden">
                 <div className="absolute inset-x-0 top-0 h-40 pointer-events-none opacity-60" style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent}33, transparent 70%)` }} />
 
                 <div className="relative flex items-center gap-3 px-6 sm:px-8 pt-6 sm:pt-7">
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ background: accent, boxShadow: `0 0 14px ${accent}` }} />
-                    <span className="text-[10px] tracking-[0.22em] font-semibold text-neutral-300 uppercase truncate">{mem.category || 'A memory'}</span>
-                    {mem.date && <span className="text-[10px] font-mono text-neutral-400 border border-white/10 rounded-full px-2.5 py-0.5 shrink-0">{mem.date}</span>}
+                    <span className="text-sm text-neutral-300 capitalize truncate">{(mem.category || 'A memory').toLowerCase()}</span>
+                    {mem.date && <span className="text-xs text-neutral-500 tabular-nums shrink-0">{mem.date}</span>}
                     <button ref={closeRef} onClick={onClose} aria-label="Close memory" className="ml-auto -mr-2 w-10 h-10 shrink-0 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center"><X size={20} /></button>
                 </div>
 
                 <div key={index} className="relative modal-fade flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 sm:px-8 pt-3 pb-6 memory-scroll">
-                    <h3 id="memory-title" className="font-serif text-[1.65rem] sm:text-3xl text-white leading-[1.2] tracking-tight">{mem.text}</h3>
+                    <h3 id="memory-title" className="font-serif text-[2rem] sm:text-[2.5rem] text-white leading-[1.1]">{mem.text}</h3>
                     {mem.rating > 0 && (
                         <p className="mt-3 text-amber-300 text-base tracking-[0.25em]" aria-label={`${mem.rating} out of 5 stars`}>
                             {'★'.repeat(mem.rating)}<span className="text-white/15">{'★'.repeat(5 - mem.rating)}</span>
@@ -245,6 +254,7 @@ const DAYS_ON_CHRISTMAS = (() => {
 
 export default function Christmas() {
     const [opened, setOpened] = useState(false);
+    const [unwrapping, setUnwrapping] = useState(false);
     const [muted, setMuted] = useState(false);
     const [memories, setMemories] = useState(null);
     const [selected, setSelected] = useState(null);
@@ -268,7 +278,11 @@ export default function Christmas() {
     }, []);
 
     const open = () => {
-        setOpened(true);
+        if (unwrapping) return;
+        setUnwrapping(true);
+        // The box lifts and bursts into light first; the page comes in as the light fades.
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => setOpened(true), still ? 0 : 1050);
         try { localStorage.setItem(XMAS_OPENED_KEY, '1'); } catch { /* ignore storage errors */ }
         try { music.current = startMusicBox(); } catch (e) { console.error('Audio unavailable:', e); }
     };
@@ -285,9 +299,9 @@ export default function Christmas() {
     if (!allowed) return null;
 
     return (
-        <div className="theme-dark min-h-dvh w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="theme-dark min-h-dvh w-full text-neutral-200 overflow-x-hidden relative bg-[linear-gradient(180deg,#020617_0%,#071a33_45%,#0c2747_100%)]" style={{ fontFamily: "'Geist', sans-serif" }}>
             <style>{`
-                .font-serif { font-family: 'Playfair Display', serif !important; }
+                .font-serif { font-family: 'Instrument Serif', serif !important; }
                 @keyframes twinkle { 0%,100% { opacity:1 } 50% { opacity:.3 } }
                 .tree-light { animation: twinkle 3s ease-in-out infinite; }
                 @keyframes glow { 0%,100% { transform:scale(1); opacity:.8 } 50% { transform:scale(1.2); opacity:1 } }
@@ -307,18 +321,26 @@ export default function Christmas() {
                     100% { transform: translate(calc(100vw + 40px), -8px) rotate(-5deg); }
                 }
                 .sky-santa { animation: sky-santa 30s linear 1.5s infinite; transform: translate(-200px, 56px); filter: brightness(0); opacity: .88; will-change: transform; }
-                @keyframes rise { from { opacity:0; transform: translateY(24px) } to { opacity:1; transform:none } }
-                .rise { animation: rise 1s cubic-bezier(.2,.8,.2,1) both; }
+                @keyframes rise { from { opacity:0; transform: translateY(22px); filter: blur(8px) } to { opacity:1; transform:none; filter: none } }
+                .rise { animation: rise 1.1s cubic-bezier(.16,1,.3,1) both; }
+                /* Unwrap: the box lifts and swells, a warm light bursts out of it, the words step back. */
+                .unwrapping .bob { animation: none; }
+                .unwrapping .gift { animation: gift-out 1s cubic-bezier(.5,0,.75,0) forwards; }
+                @keyframes gift-out { 30% { transform: translateY(-14px) scale(1.06) rotate(-3deg) } 100% { transform: translateY(-30px) scale(1.5); opacity: 0; filter: blur(6px) brightness(2) } }
+                .burst { opacity: 0; background: radial-gradient(circle, #fffbe8 0%, rgba(253,224,140,.75) 30%, rgba(251,191,36,0) 70%); }
+                .unwrapping .burst { animation: burst 1.05s cubic-bezier(.16,1,.3,1) .25s forwards; }
+                @keyframes burst { 0% { opacity: 0; transform: scale(.3) } 35% { opacity: 1 } 100% { opacity: 0; transform: scale(14) } }
+                .unwrapping .fade-on-open { transition: opacity .4s, filter .4s; opacity: 0 !important; filter: blur(6px); }
                 @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
                 .bob { animation: bob 3s ease-in-out infinite; }
                 @keyframes modal-fade { from { opacity:0 } to { opacity:1 } }
                 .modal-fade { animation: modal-fade .25s ease both; }
                 @keyframes modal-pop { from { opacity:0; transform: translateY(24px) scale(.97) } to { opacity:1; transform:none } }
-                .modal-pop { animation: modal-pop .35s cubic-bezier(.2,.9,.3,1.1) both; }
+                .modal-pop { animation: modal-pop .5s cubic-bezier(.16,1,.3,1) both; }
                 .memory-scroll::-webkit-scrollbar { width: 4px } .memory-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px }
                 .grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
                 @media (prefers-reduced-motion: reduce) {
-                    .nudge, .nudge-glow, .ornament, .tree-light, .star-glow, .bob, .rise, .modal-pop, .modal-fade, .sky-santa { animation: none !important; }
+                    .nudge, .nudge-glow, .ornament, .tree-light, .star-glow, .bob, .rise, .modal-pop, .modal-fade, .sky-santa, .gift, .burst { animation: none !important; }
                     .sky-santa { display: none; }
                 }
             `}</style>
@@ -327,37 +349,34 @@ export default function Christmas() {
             <Snow />
 
             {!opened ? (
-                <div className="min-h-dvh flex flex-col items-center justify-center text-center px-6 pb-24 relative z-10">
-                    <p className="text-[11px] tracking-[0.35em] font-semibold text-amber-200/80 uppercase mb-8 rise">For Chinnu, with love</p>
-                    <button onClick={open} aria-label="Unwrap your present" className="bob relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 rounded-3xl">
+                <div className={`min-h-dvh flex flex-col items-center justify-center text-center px-6 pb-24 relative z-10 ${unwrapping ? 'unwrapping' : ''}`}>
+                    <p className="font-serif italic text-3xl sm:text-4xl text-amber-100/90 mb-10 rise fade-on-open">For Chinnu, with love</p>
+                    <button onClick={open} aria-label="Unwrap your present" className="relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 rounded-3xl">
                         <div className="absolute inset-0 rounded-full bg-amber-300/30 blur-3xl group-hover:bg-amber-300/45 transition-colors" />
-                        <GiftBox size={190} className="relative transition-transform duration-300 group-hover:scale-105" />
+                        <div className="burst absolute left-1/2 top-1/2 w-[140px] h-[140px] -ml-[70px] -mt-[70px] rounded-full pointer-events-none" aria-hidden="true" />
+                        <div className="bob"><GiftBox size={190} className="gift relative transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2" /></div>
                     </button>
-                    <p className="mt-10 font-serif italic text-2xl text-white/90 rise" style={{ animationDelay: '.3s' }}>Tap to unwrap</p>
-                    <p className="mt-2 text-xs text-neutral-400 rise" style={{ animationDelay: '.5s' }}>turn your sound on 🔔</p>
+                    <p className="mt-10 text-lg text-white/90 rise fade-on-open" style={{ animationDelay: '.3s' }}>Tap to unwrap</p>
+                    <p className="mt-1.5 text-sm text-neutral-400 rise fade-on-open" style={{ animationDelay: '.5s' }}>Turn your sound on</p>
                 </div>
             ) : (
                 <main className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pb-64">
                     {/* Hero */}
                     <section className="pt-28 sm:pt-32 pb-10 sm:pb-14 text-center">
-                        <div className="rise inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] backdrop-blur-xl px-4 py-1.5 mb-8">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
-                            <span className="text-[10px] sm:text-[11px] tracking-[0.28em] font-semibold text-white/80 uppercase">Christmas Eve · 2026</span>
-                        </div>
                         <h1 className="rise font-serif text-[3.2rem] leading-[0.98] sm:text-7xl md:text-[6.5rem] tracking-[-0.02em] text-white" style={{ animationDelay: '.15s' }}>
                             Our first<br />
-                            <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-rose-200 to-amber-200">Christmas together.</span>
+                            <span className="italic text-[#fbe3b0]">Christmas together.</span>
                         </h1>
                         <p className="rise mt-8 max-w-xl mx-auto text-base sm:text-lg text-neutral-300/90 leading-relaxed" style={{ animationDelay: '.3s' }}>
-                            <span className="font-semibold text-white">{DAYS_ON_CHRISTMAS} days</span> in, and every one of them has felt like opening a present.
+                            <span className="font-medium text-white tabular-nums">{DAYS_ON_CHRISTMAS} days</span> in, and every one of them has felt like opening a present.
                         </p>
+                        <p className="rise mt-3 text-sm text-neutral-400" style={{ animationDelay: '.4s' }}>Christmas Eve, 2026</p>
                     </section>
 
                     {/* Tree beside the note */}
                     <section className="grid lg:grid-cols-[1.4fr_1fr] gap-10 lg:gap-12 items-center rise" style={{ animationDelay: '.45s' }}>
                         <div className="text-center">
-                            <span className="text-[10px] tracking-[0.28em] font-semibold text-emerald-300/90 uppercase">Our memory tree</span>
-                            <h2 className="font-serif text-2xl sm:text-3xl text-white mt-3 tracking-tight">Every ornament is a moment we made.</h2>
+                            <h2 className="font-serif text-3xl sm:text-4xl text-white leading-tight">Every ornament is a moment we made.</h2>
                             <p className="text-sm text-neutral-400 mt-2 mb-4">
                                 Tap one to unwrap it
                             </p>
@@ -393,7 +412,7 @@ export default function Christmas() {
                     </section>
 
                     <footer className="mt-24 text-center">
-                        <a href="/" className="text-xs tracking-[0.22em] uppercase text-neutral-400 hover:text-white transition-colors">← Back to our memory book</a>
+                        <a href="/" className="font-serif italic text-lg text-neutral-400 hover:text-white transition-colors">← Back to our memory book</a>
                     </footer>
                 </main>
             )}
